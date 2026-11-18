@@ -88,14 +88,14 @@ function ToastItem({ toast: item }: { toast: Toast }) {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
       }}
       className={cn(
-        'pointer-events-auto flex items-center gap-3 rounded-lg py-2.5 pl-4 pr-2 text-sm font-medium shadow-modal',
+        'pointer-events-auto flex max-w-full items-center gap-3 rounded-lg py-2.5 pl-4 pr-2 text-sm font-medium shadow-modal',
         'animate-[slideUp_200ms_cubic-bezier(0.34,1.56,0.64,1)]',
         item.type === 'success' && 'border border-success/30 bg-success-light text-success-text',
         item.type === 'error' && 'border border-error/30 bg-error-light text-error-text',
         item.type === 'info' && 'border border-border-base bg-bg-card text-text-base'
       )}
     >
-      <span className="flex-1">{item.message}</span>
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item.message}</span>
       {item.action && (
         <button
           type="button"

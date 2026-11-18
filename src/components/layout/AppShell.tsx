@@ -16,13 +16,13 @@ export function AppShell() {
   // <main> is the scroll container, so reset *its* scroll on navigation, and
   // move focus there so keyboard and screen-reader users start at the new page
   // (not on the link they used, which may not even exist on the new page).
-  const firstRender = useRef(true);
+  const lastPath = useRef(location.pathname);
   useEffect(() => {
     scrollRef.current?.scrollTo(0, 0);
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    // Only on an actual navigation, not the first render (React may run this
+    // effect twice on mount in development).
+    if (lastPath.current === location.pathname) return;
+    lastPath.current = location.pathname;
     if (!document.activeElement?.closest('[role="dialog"]')) {
       scrollRef.current?.focus({ preventScroll: true });
     }
