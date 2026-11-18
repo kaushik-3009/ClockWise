@@ -230,7 +230,7 @@ export function MusicPlayer() {
                   max={100}
                   value={volume}
                   onChange={(e) => setVolume(Number(e.target.value))}
-                  className="h-6 w-full accent-brand"
+                  className="h-11 w-full accent-brand"
                 />
               </label>
               {error && (
@@ -321,7 +321,7 @@ export function MusicPlayer() {
                     step={0.05}
                     value={ambientVolume}
                     onChange={(e) => changeAmbientVolume(Number(e.target.value))}
-                    className="h-6 w-full accent-brand"
+                    className="h-11 w-full accent-brand"
                   />
                 </label>
               )}

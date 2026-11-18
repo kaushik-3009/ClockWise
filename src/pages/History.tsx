@@ -12,7 +12,7 @@ import {
   StickyNote,
   Plus,
 } from 'lucide-react';
-import { useSessions } from '@/hooks/useSessions';
+import { useSessions, windowReaching } from '@/hooks/useSessions';
 import { useProjects } from '@/hooks/useProjects';
 import { useTasks } from '@/hooks/useTasks';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -53,6 +53,15 @@ function dayLabel(key: string): string {
   return full;
 }
 
+/** Days of sessions History shows before "Load older history". */
+const HISTORY_DAYS = 90;
+
+function parseDateKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number);
+  const date = new Date(y, (m || 1) - 1, d || 1);
+  return Number.isNaN(date.getTime()) ? new Date() : date;
+}
+
 export function HistoryPage() {
   usePageTitle('History');
   const [searchParams, setSearchParams] = useSearchParams();
@@ -66,7 +75,8 @@ export function HistoryPage() {
     addSession,
     removeSession,
     editSession,
-  } = useSessions();
+    // A date link (e.g. from the heatmap) can point anywhere in the past.
+  } = useSessions(undefined, dateParam ? windowReaching(parseDateKey(dateParam)) : HISTORY_DAYS);
   const { projects } = useProjects();
   const { allTasks } = useTasks();
 
@@ -392,6 +402,12 @@ export function HistoryPage() {
                               {formatTime(session.started_at)}–{formatTime(end)}
                               {session.type === 'focus' && ` · ${projectName}`}
                             </span>
+                            {session.started_at > Date.now() && (
+                              <span className="text-xs font-medium text-warning-text">
+                                Dated in the future — not counted in stats yet. Edit it if the date
+                                is wrong.
+                              </span>
+                            )}
                           </div>
                           <span className="shrink-0 text-sm font-semibold tabular-nums text-text-base">
                             {formatDuration(session.duration_seconds) === '0m'
@@ -435,7 +451,7 @@ export function HistoryPage() {
                               type="button"
                               onClick={() => setEditing(session)}
                               className="flex h-11 w-11 items-center justify-center rounded-full text-text-sub transition-colors hover:bg-bg-secondary hover:text-text-base"
-                              aria-label="Edit session"
+                              aria-label={`Edit ${title} at ${formatTime(session.started_at)}`}
                             >
                               <Pencil className="h-4 w-4" />
                             </button>
@@ -443,7 +459,7 @@ export function HistoryPage() {
                               type="button"
                               onClick={() => setDeleting(session)}
                               className="flex h-11 w-11 items-center justify-center rounded-full text-text-sub transition-colors hover:bg-error-light hover:text-error-text"
-                              aria-label="Delete session"
+                              aria-label={`Delete ${title} at ${formatTime(session.started_at)}`}
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>

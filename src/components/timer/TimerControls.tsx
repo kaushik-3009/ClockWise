@@ -40,6 +40,7 @@ export function TimerControls({
         className={cn(
           'flex h-16 w-16 items-center justify-center rounded-full 3xl:h-20 3xl:w-20',
           'bg-brand-solid text-white shadow-[0_6px_24px_var(--color-brand-alpha)]',
+          'forced-colors:border-2 forced-colors:border-[ButtonText]',
           'transition-transform duration-fast hover:scale-105 active:scale-95'
         )}
         aria-label={isRunning ? 'Pause' : playLabel}

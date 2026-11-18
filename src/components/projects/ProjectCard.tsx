@@ -8,6 +8,7 @@ import type { Project } from '@/types';
 
 interface ProjectCardProps {
   project: Project;
+  /** Undefined while totals are still loading. */
   totalFocusSeconds?: number;
   taskCount?: number;
   onPlay?: () => void;
@@ -22,7 +23,7 @@ const action =
 
 export const ProjectCard = memo(function ProjectCard({
   project,
-  totalFocusSeconds = 0,
+  totalFocusSeconds,
   taskCount = 0,
   onPlay,
   onDelete,
@@ -64,9 +65,13 @@ export const ProjectCard = memo(function ProjectCard({
 
       <div className="mt-auto flex items-center justify-between pt-1">
         <span className="text-sm font-semibold text-text-base">
-          {totalFocusSeconds > 0
-            ? `${formatDuration(totalFocusSeconds)} focused`
-            : 'No focus time yet'}
+          {totalFocusSeconds === undefined ? (
+            <span className="inline-block h-4 w-24 animate-pulse rounded bg-bg-tertiary align-middle" />
+          ) : totalFocusSeconds > 0 ? (
+            `${formatDuration(totalFocusSeconds)} focused`
+          ) : (
+            'No focus time yet'
+          )}
         </span>
         <div className="-mr-1.5 flex items-center">
           {onArchive && (

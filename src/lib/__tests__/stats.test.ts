@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   computePeriodStats,
+  roundPercentages,
   groupSessionsByDay,
   deltaPercent,
   computeConsistency,
@@ -167,5 +168,45 @@ describe('projectDistribution', () => {
     );
     expect(total).toBe(1000);
     expect(items.map((i) => i.name)).toEqual(['P', 'No project', 'Deleted projects']);
+  });
+});
+
+describe('roundPercentages', () => {
+  it('always sums to 100', () => {
+    expect(roundPercentages([1, 1, 1])).toEqual([34, 33, 33]);
+    expect(roundPercentages([1, 1, 1, 1, 2])).toEqual([17, 17, 17, 16, 33]);
+    expect(roundPercentages([0, 0])).toEqual([0, 0]);
+  });
+});
+
+describe('future-dated sessions', () => {
+  it('are not counted until their time comes', () => {
+    const now = Date.now();
+    const sessions = [
+      {
+        id: 'a',
+        user_id: 'u',
+        type: 'focus' as const,
+        started_at: now - 60_000,
+        duration_seconds: 600,
+        phase_number: 1,
+        completed: true,
+      },
+      {
+        id: 'b',
+        user_id: 'u',
+        type: 'focus' as const,
+        started_at: now + 3_600_000,
+        duration_seconds: 600,
+        phase_number: 1,
+        completed: true,
+      },
+    ];
+    const stats = computePeriodStats(
+      sessions,
+      new Date(now - 86_400_000),
+      new Date(now + 86_400_000)
+    );
+    expect(stats.focus_seconds).toBe(600);
   });
 });

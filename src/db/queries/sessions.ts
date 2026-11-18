@@ -9,7 +9,7 @@ import {
   where,
   orderBy,
 } from 'firebase/firestore';
-import { getFirebaseFirestore } from '@/lib/firebase';
+import { getFirebaseFirestore } from '@/lib/firestore';
 import { stripUndefined, toUpdate } from '@/db/clean';
 import { parseSession } from '@/db/parse';
 import type { Session } from '@/types';

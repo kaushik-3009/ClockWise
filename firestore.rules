@@ -159,6 +159,29 @@ service cloud.firestore {
         allow write: if isOwner(userId) && settingsId == 'default' && validSettings();
       }
 
+      // Per-day focus totals derived from sessions (see src/lib/daily.ts).
+      match /daily/{day} {
+        allow read, delete: if isOwner(userId);
+        allow write: if isOwner(userId)
+          && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && onlyKeys(['date', 'focus_seconds', 'focus_sessions', 'completed_focus',
+                       'projects', 'tasks'])
+          && data().date == day
+          && intIn('focus_seconds', 0, 8640000)
+          && intIn('focus_sessions', 0, 100000)
+          && intIn('completed_focus', 0, 100000)
+          && data().projects is map && data().projects.size() <= 1000
+          && data().tasks is map && data().tasks.size() <= 5000;
+      }
+
+      match /meta/{metaId} {
+        allow read, delete: if isOwner(userId);
+        allow write: if isOwner(userId) && metaId == 'summaries'
+          && onlyKeys(['version', 'built_at'])
+          && intIn('version', 1, 1000)
+          && data().built_at is int;
+      }
+
       // Legacy collections from older versions: readable and deletable only.
       match /streaks/{doc} {
         allow read, delete: if isOwner(userId);

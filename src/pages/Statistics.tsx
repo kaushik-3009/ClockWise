@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart3, Target } from 'lucide-react';
-import { useSessions } from '@/hooks/useSessions';
+import { useSessions, windowReaching } from '@/hooks/useSessions';
 import { useProjects } from '@/hooks/useProjects';
 import { useSettings } from '@/hooks/useSettings';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { usePeriod, type Granularity } from '@/lib/period';
+import { comparedToLabel, usePeriod, type Granularity } from '@/lib/period';
 import { PeriodHeader } from '@/components/stats/PeriodHeader';
 import { KpiCard, DeltaBadge } from '@/components/stats/StatCard';
 import { FocusTimeChart } from '@/components/stats/FocusTimeChart';
@@ -24,12 +24,6 @@ import {
 } from '@/lib/stats';
 import { formatDateKey, formatDuration } from '@/lib/time';
 import type { Session } from '@/types';
-
-const COMPARED_TO: Record<Granularity, [string, string]> = {
-  day: ['yesterday at this time', 'the day before'],
-  week: ['this point last week', 'the previous week'],
-  month: ['this point last month', 'the previous month'],
-};
 
 interface Bucket {
   day: string;
@@ -95,7 +89,8 @@ export function StatisticsPage() {
   const nav = usePeriod('week');
   const { granularity, period, previous, isCurrent } = nav;
 
-  const { sessions, loading } = useSessions();
+  // Paging back to older periods widens the loaded window to reach them.
+  const { sessions, loading } = useSessions(undefined, windowReaching(previous.start));
   const { projects } = useProjects();
   const { settings } = useSettings();
 
@@ -107,7 +102,7 @@ export function StatisticsPage() {
     () => computePeriodStats(sessions, previous.start, previous.end),
     [sessions, previous]
   );
-  const comparedTo = COMPARED_TO[granularity][isCurrent ? 0 : 1];
+  const comparedTo = comparedToLabel(granularity, isCurrent);
 
   const buckets = useMemo(
     () => buildBuckets(sessions, granularity, period.start, period.end),
@@ -125,7 +120,15 @@ export function StatisticsPage() {
     () => projectDistribution(sessions, projects, period.start, period.end),
     [sessions, projects, period]
   );
-  const top2Share = distribution.items.slice(0, 2).reduce((sum, i) => sum + i.pct, 0);
+  // From the raw seconds, not the rounded percentages (33% + 33% would say 66%).
+  const top2Share =
+    distribution.total > 0
+      ? Math.round(
+          (distribution.items.slice(0, 2).reduce((sum, i) => sum + i.seconds, 0) /
+            distribution.total) *
+            100
+        )
+      : 0;
 
   const weekFocus = useMemo(() => computeCurrentWeekFocusSeconds(sessions), [sessions]);
   const goalHours = settings.weekly_goal_hours;
@@ -151,6 +154,7 @@ export function StatisticsPage() {
   if (loading) {
     return (
       <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:p-12">
+        <h1 className="sr-only">Statistics</h1>
         <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <StatCardSkeleton key={i} />

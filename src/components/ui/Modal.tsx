@@ -101,8 +101,12 @@ export function Modal({ open, onClose, title, children, className, footer }: Mod
       document.removeEventListener('keydown', handleKeyDown);
       unlockScroll();
       // Return focus to whatever opened the dialog.
+      // If that's gone (e.g. the item was just deleted), fall back to the page
+      // instead of dropping focus to <body>, where keyboard users get lost.
       if (previouslyFocused && document.contains(previouslyFocused)) {
         previouslyFocused.focus({ preventScroll: true });
+      } else {
+        document.getElementById('main')?.focus({ preventScroll: true });
       }
     };
   }, [open]);

@@ -121,3 +121,13 @@ export function usePeriod(initial: Granularity = 'week') {
     today,
   };
 }
+
+/** What a period's delta is measured against, e.g. "this point last week". */
+export function comparedToLabel(granularity: Granularity, isCurrent: boolean): string {
+  const labels: Record<Granularity, [string, string]> = {
+    day: ['yesterday at this time', 'the day before'],
+    week: ['this point last week', 'the previous week'],
+    month: ['this point last month', 'the previous month'],
+  };
+  return labels[granularity][isCurrent ? 0 : 1];
+}

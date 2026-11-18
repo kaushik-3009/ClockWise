@@ -13,10 +13,37 @@ export function AppShell() {
   const sidebarCollapsed = useUiStore((s) => s.sidebarCollapsed);
   const scrollRef = useRef<HTMLElement>(null);
 
-  // <main> is the scroll container, so reset *its* scroll on navigation.
+  // <main> is the scroll container, so reset *its* scroll on navigation, and
+  // move focus there so keyboard and screen-reader users start at the new page
+  // (not on the link they used, which may not even exist on the new page).
+  const firstRender = useRef(true);
   useEffect(() => {
     scrollRef.current?.scrollTo(0, 0);
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    if (!document.activeElement?.closest('[role="dialog"]')) {
+      scrollRef.current?.focus({ preventScroll: true });
+    }
   }, [location.pathname]);
+
+  // When the focused element disappears (archived card, deleted row, a toast's
+  // Undo button), browsers drop focus to <body>. Catch that and keep focus in
+  // the page.
+  useEffect(() => {
+    const onFocusOut = (e: FocusEvent) => {
+      const lost = e.target as Node;
+      if (e.relatedTarget) return;
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body && !document.contains(lost)) {
+          scrollRef.current?.focus({ preventScroll: true });
+        }
+      });
+    };
+    document.addEventListener('focusout', onFocusOut);
+    return () => document.removeEventListener('focusout', onFocusOut);
+  }, []);
 
   return (
     <div
@@ -26,6 +53,11 @@ export function AppShell() {
       <TimerEngine />
       <a
         href="#main"
+        // Focus <main> directly: following the hash would add a history entry.
+        onClick={(e) => {
+          e.preventDefault();
+          scrollRef.current?.focus();
+        }}
         className="sr-only z-[80] rounded-md bg-bg-card px-4 py-2 text-sm font-semibold text-text-base shadow-elevated focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
         Skip to content

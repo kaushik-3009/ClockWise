@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, FolderOpen, ClipboardList, Archive } from 'lucide-react';
 import { useProjects } from '@/hooks/useProjects';
 import { useTasks } from '@/hooks/useTasks';
-import { useSessions } from '@/hooks/useSessions';
+import { useDailyTotals } from '@/hooks/useDailyTotals';
+import { totalsBy } from '@/lib/daily';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { timerSetContext } from '@/lib/timerController';
 import { ProjectCard } from '@/components/projects/ProjectCard';
@@ -14,7 +15,6 @@ import { TaskForm } from '@/components/projects/TaskForm';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ProjectCardSkeleton, TaskRowSkeleton } from '@/components/ui/Skeleton';
 import { toast } from '@/components/ui/Toast';
-import { completedFocusCountBy, focusSecondsBy } from '@/lib/stats';
 import { cn } from '@/lib/cn';
 import type { Project, Task } from '@/types';
 
@@ -70,14 +70,13 @@ export function ProjectsPage() {
     removeTask,
     setCompleted,
   } = useTasks();
-  const { sessions } = useSessions();
-
-  const projectTotals = useMemo(() => focusSecondsBy(sessions, (s) => s.project_id), [sessions]);
-  const taskTotals = useMemo(() => focusSecondsBy(sessions, (s) => s.task_id), [sessions]);
-  const taskPomodoros = useMemo(
-    () => completedFocusCountBy(sessions, (s) => s.task_id),
-    [sessions]
-  );
+  // All-time totals from the daily summaries; undefined until they've loaded,
+  // so cards don't flash "No focus time yet".
+  const { daily, loading: totalsLoading } = useDailyTotals();
+  const projectTotals = useMemo(() => totalsBy(daily, 'projects'), [daily]);
+  const taskTotals = useMemo(() => totalsBy(daily, 'tasks'), [daily]);
+  const projectSeconds = (id: string) =>
+    totalsLoading ? undefined : (projectTotals.get(id)?.seconds ?? 0);
   const projectMap = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
   const projectTaskCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -197,11 +196,12 @@ export function ProjectsPage() {
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <h2 className="sr-only">Active projects</h2>
             {activeProjects.map((project) => (
               <ProjectCard
                 key={project.id}
                 project={project}
-                totalFocusSeconds={projectTotals.get(project.id) ?? 0}
+                totalFocusSeconds={projectSeconds(project.id)}
                 taskCount={projectTaskCounts.get(project.id) ?? 0}
                 onArchive={() => archiveProject(project)}
                 onDelete={() => deleteProject(project)}
@@ -239,8 +239,10 @@ export function ProjectsPage() {
                 key={task.id}
                 task={task}
                 project={task.project_id ? projectMap.get(task.project_id) : undefined}
-                totalFocusSeconds={taskTotals.get(task.id) ?? 0}
-                completedPomodoros={taskPomodoros.get(task.id) ?? 0}
+                totalFocusSeconds={
+                  totalsLoading ? undefined : (taskTotals.get(task.id)?.seconds ?? 0)
+                }
+                completedPomodoros={taskTotals.get(task.id)?.completed ?? 0}
                 onToggleComplete={(done) => setCompleted(task.id, done)}
                 onEdit={() => setEditingTask(task)}
                 onDelete={() => deleteTask(task)}
@@ -268,11 +270,12 @@ export function ProjectsPage() {
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <h2 className="sr-only">Archived projects</h2>
             {archivedProjects.map((project) => (
               <ProjectCard
                 key={project.id}
                 project={project}
-                totalFocusSeconds={projectTotals.get(project.id) ?? 0}
+                totalFocusSeconds={projectSeconds(project.id)}
                 taskCount={projectTaskCounts.get(project.id) ?? 0}
                 onRestore={() => {
                   unarchive(project.id);

@@ -70,6 +70,12 @@
   --heatmap-2: #40c463;
   --heatmap-3: #30a14e;
   --heatmap-4: #216e39;
+  /* Day-number colour on each heatmap level (at least 4.5:1). */
+  --heatmap-text-0: #3f3f46;
+  --heatmap-text-1: #0a0a0a;
+  --heatmap-text-2: #0a0a0a;
+  --heatmap-text-3: #ffffff;
+  --heatmap-text-4: #ffffff;
 
   /* ── Spacing ───────────────────────────── */
   --space-1: 4px;
@@ -127,6 +133,11 @@
   --heatmap-2: #006d32;
   --heatmap-3: #26a641;
   --heatmap-4: #39d353;
+  --heatmap-text-0: #d4d4d8;
+  --heatmap-text-1: #ffffff;
+  --heatmap-text-2: #ffffff;
+  --heatmap-text-3: #0a0a0a;
+  --heatmap-text-4: #0a0a0a;
 }
 
 /* Global base styles */
@@ -150,7 +161,7 @@ html {
 body {
   overscroll-behavior: none;
   /* Long unbroken names (URLs, IDs, "AAAA…") wrap instead of widening layouts. */
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: 'Manrope', system-ui, sans-serif;
@@ -471,4 +482,29 @@ a {
 }
 [data-theme='dark'] .donut-break-legend {
   background-color: color-mix(in srgb, var(--color-brand) 50%, transparent);
+}
+
+/* Windows high-contrast / forced colours: backgrounds are stripped, so give
+   state-carrying controls borders and system colours instead. */
+@media (forced-colors: active) {
+  [role='switch'] > span {
+    border: 2px solid ButtonText;
+  }
+  [role='switch'] > span > span {
+    background: ButtonText;
+  }
+  [role='switch'][aria-checked='true'] > span {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+  [role='switch'][aria-checked='true'] > span > span {
+    background: HighlightText;
+  }
+  [role='radio'][aria-checked='true'],
+  [role='tab'][aria-selected='true'],
+  [aria-pressed='true'],
+  [aria-current='page'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }

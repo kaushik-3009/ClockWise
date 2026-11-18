@@ -1,39 +1,12 @@
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { useUiStore, resolveTheme } from '@/stores/uiStore';
 import { cn } from '@/lib/cn';
+import { formatDuration } from '@/lib/time';
+import { Donut } from './charts';
 
 interface FocusVsBreakDonutProps {
   focusSeconds: number;
   breakSeconds: number;
   className?: string;
-}
-
-interface TooltipPayloadItem {
-  value: number;
-  name: string;
-  color: string;
-}
-
-function CustomTooltip({ active, payload }: { active?: boolean; payload?: TooltipPayloadItem[] }) {
-  if (!active || !payload?.length) return null;
-  const total = payload.reduce((sum, p) => sum + p.value, 0);
-  return (
-    <div className="px-3 py-2 rounded-lg bg-bg-card border border-border-base shadow-modal text-xs min-w-[120px]">
-      {payload.map((entry, i) => {
-        const pct = total > 0 ? Math.round((entry.value / total) * 100) : 0;
-        return (
-          <div key={i} className="flex items-center gap-2 py-0.5">
-            <span
-              className="w-2.5 h-2.5 rounded-full shrink-0"
-              style={{ backgroundColor: entry.color }}
-            />
-            <span className="text-text-base font-medium">{entry.name}:</span>
-            <span className="text-text-sub ml-auto tabular-nums">{pct}%</span>
-          </div>
-        );
-      })}
-    </div>
-  );
 }
 
 export function FocusVsBreakDonut({
@@ -42,11 +15,6 @@ export function FocusVsBreakDonut({
   className,
 }: FocusVsBreakDonutProps) {
   const theme = resolveTheme(useUiStore((s) => s.theme));
-  const data = [
-    { name: 'Focus', value: focusSeconds },
-    { name: 'Break', value: breakSeconds },
-  ];
-
   const total = focusSeconds + breakSeconds;
   const focusPct = total > 0 ? Math.round((focusSeconds / total) * 100) : 0;
 
@@ -65,37 +33,16 @@ export function FocusVsBreakDonut({
         </div>
       ) : (
         <>
-          <div className="relative">
-            <ResponsiveContainer
-              width="100%"
-              height={200}
-              initialDimension={{ width: 320, height: 200 }}
-            >
-              <PieChart>
-                <Pie
-                  data={data}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={80}
-                  paddingAngle={2}
-                  dataKey="value"
-                  stroke="none"
-                  animationDuration={500}
-                  minAngle={5}
-                >
-                  <Cell fill="var(--color-brand)" />
-                  <Cell fill={breakFill} />
-                </Pie>
-                <Tooltip content={<CustomTooltip />} />
-              </PieChart>
-            </ResponsiveContainer>
-            {/* Center label */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-2xl font-display font-bold text-text-base">{focusPct}%</span>
-              <span className="text-2xs text-text-sub">Focus</span>
-            </div>
-          </div>
+          <Donut
+            slices={[
+              { name: 'Focus', value: focusSeconds, color: 'var(--color-brand)' },
+              { name: 'Break', value: breakSeconds, color: breakFill },
+            ]}
+            description={`Focus ${focusPct}% (${formatDuration(focusSeconds)}), breaks ${100 - focusPct}% (${formatDuration(breakSeconds)}).`}
+          >
+            <span className="text-2xl font-display font-bold text-text-base">{focusPct}%</span>
+            <span className="text-2xs text-text-sub">Focus</span>
+          </Donut>
           <div className="flex justify-center gap-6 mt-3">
             <div className="flex items-center gap-2">
               <span className="w-3 h-3 rounded-full bg-brand" />

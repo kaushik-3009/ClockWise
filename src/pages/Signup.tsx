@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { sendEmailVerification } from 'firebase/auth';
 import { useAuth } from '@/lib/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { seedNewUser } from '@/db/seed';
+import { seedNewUserWithMarker } from '@/db/seed';
 import { AuthCard, friendlyAuthError } from '@/components/auth/AuthLayout';
 
 const MIN_PASSWORD = 8;
@@ -32,7 +32,7 @@ export function SignupPage() {
       // Best effort: none of this should block getting into the app. Missing
       // defaults are also re-created by the data layer on first load.
       void sendEmailVerification(credential.user).catch(() => {});
-      await seedNewUser(credential.user.uid, seedDemo).catch((err) =>
+      await seedNewUserWithMarker(credential.user.uid, seedDemo).catch((err) =>
         console.error('[signup] Seeding failed:', err)
       );
     } catch (err) {
@@ -51,7 +51,7 @@ export function SignupPage() {
           <Link
             to="/login"
             state={location.state}
-            className="font-semibold text-brand-text hover:underline"
+            className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:underline"
           >
             Log in
           </Link>
@@ -85,7 +85,7 @@ export function SignupPage() {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-pressed={showPassword}
-              className="min-h-9 text-sm font-medium text-brand-text hover:underline"
+              className="min-h-11 min-w-11 text-sm font-medium text-brand-text hover:underline"
             >
               {showPassword ? 'Hide' : 'Show'}
             </button>

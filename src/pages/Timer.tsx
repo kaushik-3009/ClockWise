@@ -1,9 +1,11 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useTimerStore, elapsedMs, MIN_RECORD_SECONDS } from '@/stores/timerStore';
 import {
+  timerHold,
   timerPause,
   timerPlay,
   timerReset,
+  timerResume,
   timerSetContext,
   timerSkip,
   timerToggle,
@@ -78,6 +80,8 @@ export function TimerPage() {
 
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  // Was the timer running when the reset dialog opened? Then resume on cancel.
+  const resumeAfterConfirm = useRef(false);
   const [overlayDismissed, setOverlayDismissed] = useState(false);
 
   useEffect(() => {
@@ -105,6 +109,8 @@ export function TimerPage() {
     const s = useTimerStore.getState();
     const seconds = elapsedMs(s, Date.now()) / 1000;
     if ((s.status === 'running' || s.status === 'paused') && seconds >= MIN_RECORD_SECONDS) {
+      // Hold the timer while asking, so the phase can't finish behind the dialog.
+      resumeAfterConfirm.current = timerHold();
       setConfirmReset(true);
     } else {
       timerReset();
@@ -207,8 +213,15 @@ export function TimerPage() {
 
       <ConfirmDialog
         open={confirmReset}
-        onClose={() => setConfirmReset(false)}
-        onConfirm={timerReset}
+        onClose={() => {
+          setConfirmReset(false);
+          if (resumeAfterConfirm.current) timerResume();
+          resumeAfterConfirm.current = false;
+        }}
+        onConfirm={() => {
+          resumeAfterConfirm.current = false;
+          timerReset();
+        }}
         title="Reset the timer?"
         description="The time you've spent in this phase so far will be saved to your history as an unfinished session, and the session will start over."
         confirmLabel="Reset"

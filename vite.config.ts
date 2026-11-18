@@ -60,7 +60,12 @@ export default defineConfig({
         // session still works. Updates still wait for the user (registerType: prompt).
         clientsClaim: true,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/__\/.*/, /\.[a-z0-9]+$/i],
+        // Only real files are excluded, so app paths with a dot (e.g. a project id
+        // like "a.b") still open the app.
+        navigateFallbackDenylist: [
+          /^\/__\/.*/,
+          /\.(?:js|mjs|css|map|json|webmanifest|txt|xml|png|jpe?g|webp|gif|svg|ico|woff2?)$/i,
+        ],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
@@ -84,7 +89,9 @@ export default defineConfig({
         // their lazy chunks instead of preloading it on first visit.
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom', 'zustand'],
-          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+          // Separate chunks so pages without Firestore (landing, sign-in) skip it.
+          firebase: ['firebase/app', 'firebase/auth'],
+          firestore: ['firebase/firestore'],
         },
       },
     },

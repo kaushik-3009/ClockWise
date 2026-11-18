@@ -3,6 +3,8 @@ import { formatDuration } from '@/lib/time';
 import { PROJECT_COLORS } from '@/lib/constants';
 
 interface FocusItem {
+  /** Unique per row (two projects can share a name). */
+  key: string;
   name: string;
   color: string;
   seconds: number;
@@ -51,7 +53,7 @@ export function FocusDistribution({
         {items.map((item, idx) => {
           const color = PROJECT_COLORS[item.color as keyof typeof PROJECT_COLORS];
           return (
-            <div key={item.name}>
+            <div key={item.key}>
               <div className="mb-1.5 flex items-center justify-between gap-3">
                 <span
                   className="min-w-0 truncate text-sm font-bold text-text-base"
@@ -75,7 +77,7 @@ export function FocusDistribution({
                     style={{ width: `${item.pct}%`, backgroundColor: color }}
                   />
                 </div>
-                <span className="text-sm font-bold text-text-sub tabular-nums w-6 text-right">
+                <span className="w-8 shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-text-sub">
                   #{idx + 1}
                 </span>
               </div>

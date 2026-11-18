@@ -1,8 +1,14 @@
 import { useMemo, useState } from 'react';
 import { rovingKeyDown } from '@/lib/roving';
-import { useSessions } from '@/hooks/useSessions';
-import { groupFocusSessionsByDay, getHeatmapIntensityLevel, HEATMAP_GREEN } from '@/lib/stats';
+import { useDailyTotals } from '@/hooks/useDailyTotals';
+import { focusByDay } from '@/lib/daily';
+import { ACTIVE_DAY_MIN_SECONDS, getHeatmapIntensityLevel, HEATMAP_GREEN } from '@/lib/stats';
 import { formatDateKey, formatDuration } from '@/lib/time';
+
+/** "<1m" rather than "0m" for a few seconds of focus, matching History. */
+function focusLabel(seconds: number): string {
+  return seconds > 0 && seconds < 60 ? '<1m' : formatDuration(seconds);
+}
 
 function cellLabel(key: string): string {
   const [y, m, d] = key.split('-').map(Number);
@@ -16,7 +22,6 @@ function cellLabel(key: string): string {
 import { cn } from '@/lib/cn';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { Session } from '@/types';
 
 const MONTH_SHORT = [
   'Jan',
@@ -44,7 +49,9 @@ interface DayCell {
 }
 
 export function HeatmapCalendar() {
-  const { sessions } = useSessions();
+  // Daily summaries cover all time without loading every session.
+  const { daily } = useDailyTotals();
+  const byDay = useMemo(() => focusByDay(daily), [daily]);
   const navigate = useNavigate();
   const [hoveredCell, setHoveredCell] = useState<{
     date: string;
@@ -59,8 +66,8 @@ export function HeatmapCalendar() {
   const currentYear = now.getFullYear();
   const firstYear = useMemo(
     () =>
-      sessions.reduce((min, s) => Math.min(min, new Date(s.started_at).getFullYear()), currentYear),
-    [sessions, currentYear]
+      [...byDay.keys()].reduce((min, key) => Math.min(min, Number(key.slice(0, 4))), currentYear),
+    [byDay, currentYear]
   );
   const years = Array.from({ length: currentYear - firstYear + 1 }, (_, i) => currentYear - i);
 
@@ -87,12 +94,8 @@ export function HeatmapCalendar() {
   const isCurrentMonth =
     currentMonth.getMonth() === now.getMonth() && currentMonth.getFullYear() === now.getFullYear();
 
-  const hasActivity = (byDay: Map<string, Session[]>, key: string) =>
-    (byDay.get(key) ?? []).reduce((sum, s) => sum + s.duration_seconds, 0) >= 60;
-
   // ── MONTH VIEW ─────────────────────────────
   const monthGrid = useMemo(() => {
-    const byDay = groupFocusSessionsByDay(sessions);
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
 
@@ -120,12 +123,11 @@ export function HeatmapCalendar() {
     for (let day = 1; day <= daysInMonth; day++) {
       const d = new Date(year, month, day);
       const key = formatDateKey(d);
-      const daySessions = byDay.get(key) ?? [];
-      const focusSeconds = daySessions.reduce((sum, s) => sum + s.duration_seconds, 0);
+      const focusSeconds = byDay.get(key) ?? 0;
       cells.push({
         date: key,
         focusSeconds,
-        active: hasActivity(byDay, key),
+        active: focusSeconds >= ACTIVE_DAY_MIN_SECONDS,
         isToday: key === formatDateKey(new Date()),
         month: d.getMonth(),
         isPadding: false,
@@ -149,13 +151,12 @@ export function HeatmapCalendar() {
       weeks.push(cells.slice(i, i + 7));
     }
     return weeks;
-  }, [sessions, currentMonth]);
+  }, [byDay, currentMonth]);
 
   // ── YEAR VIEW ──────────────────────────────
   const yearData = useMemo(() => {
     if (viewMode !== 'year') return null;
 
-    const byDay = groupFocusSessionsByDay(sessions);
     const year = currentMonth.getFullYear();
 
     const jan1 = new Date(year, 0, 1);
@@ -189,12 +190,11 @@ export function HeatmapCalendar() {
           const d = new Date(jan1);
           d.setDate(d.getDate() + dayIndex);
           const key = formatDateKey(d);
-          const daySessions = byDay.get(key) ?? [];
-          const focusSeconds = daySessions.reduce((sum, s) => sum + s.duration_seconds, 0);
+          const focusSeconds = byDay.get(key) ?? 0;
           col.push({
             date: key,
             focusSeconds,
-            active: hasActivity(byDay, key),
+            active: focusSeconds >= ACTIVE_DAY_MIN_SECONDS,
             isToday: key === formatDateKey(new Date()),
             month: d.getMonth(),
             isPadding: false,
@@ -229,7 +229,7 @@ export function HeatmapCalendar() {
     }
 
     return { rows, monthLabels, cols, year };
-  }, [sessions, currentMonth, viewMode]);
+  }, [byDay, currentMonth, viewMode]);
 
   const dayNamesShort = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -367,7 +367,7 @@ export function HeatmapCalendar() {
                 aria-label={
                   day.isPadding
                     ? undefined
-                    : `${cellLabel(day.date)}: ${formatDuration(day.focusSeconds)} focus`
+                    : `${cellLabel(day.date)}: ${focusLabel(day.focusSeconds)} focus`
                 }
                 onMouseEnter={(e) => handleCellEnter(day, e)}
                 onMouseLeave={handleCellLeave}
@@ -387,9 +387,10 @@ export function HeatmapCalendar() {
               >
                 {!day.isPadding && (
                   <span
-                    className={cn(
-                      day.isToday ? 'font-bold text-text-base underline' : 'text-text-sub'
-                    )}
+                    className={cn(day.isToday && 'font-bold underline')}
+                    style={{
+                      color: `var(--heatmap-text-${getHeatmapIntensityLevel(day.focusSeconds)})`,
+                    }}
                   >
                     {day.dayOfMonth}
                   </span>
@@ -452,7 +453,7 @@ export function HeatmapCalendar() {
                       aria-label={
                         day.isPadding
                           ? undefined
-                          : `${cellLabel(day.date)}: ${formatDuration(day.focusSeconds)} focus`
+                          : `${cellLabel(day.date)}: ${focusLabel(day.focusSeconds)} focus`
                       }
                       onMouseEnter={(e) => handleCellEnter(day, e)}
                       onMouseLeave={handleCellLeave}

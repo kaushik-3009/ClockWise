@@ -8,7 +8,8 @@ import {
   where,
   type FirestoreError,
 } from 'firebase/firestore';
-import { getFirebaseFirestore, isFatalFirestoreError } from '@/lib/firebase';
+import { isFatalFirestoreError } from '@/lib/firebase';
+import { getFirebaseFirestore } from '@/lib/firestore';
 import { useAuth } from '@/lib/useAuth';
 import { DataContext, type DataContextValue } from '@/lib/dataContext';
 import {
@@ -19,8 +20,18 @@ import {
   parseTemplate,
 } from '@/db/parse';
 import { DEFAULT_SETTINGS } from '@/db/queries/settings';
-import { seedDefaultsOnly } from '@/db/seed';
+import { dailyRef, rebuildSummaries, summariesUpToDate, writeDays } from '@/db/queries/daily';
+import {
+  dayFingerprint,
+  isDateKey,
+  parseDayTotals,
+  summarizeSessions,
+  type DayTotals,
+} from '@/lib/daily';
+import { formatDateKey } from '@/lib/time';
+import { resumeInterruptedDemoSeed, seedDefaultsOnly } from '@/db/seed';
 import { useTimerStore } from '@/stores/timerStore';
+import { useSyncStore } from '@/stores/syncStore';
 import { toast } from '@/components/ui/Toast';
 import { brandShades } from '@/lib/color';
 import type { Project, Session, Task, TimerSettings, TimerTemplate } from '@/types';
@@ -33,6 +44,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * ensureSessionsSince (see useSessions).
  */
 const INITIAL_WINDOW_DAYS = 35;
+/** Wait for a burst of session changes to settle before updating daily summaries. */
+const SUMMARY_SYNC_DELAY_MS = 1500;
 
 function startOfDay(ms: number): number {
   const d = new Date(ms);
@@ -46,6 +59,7 @@ const INITIAL_LOADING = {
   templates: true,
   sessions: true,
   settings: true,
+  daily: true,
 };
 
 let reloadOffered = false;
@@ -91,6 +105,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [sessionsSince, setSessionsSince] = useState(() =>
     startOfDay(Date.now() - INITIAL_WINDOW_DAYS * DAY_MS)
   );
+  /** The window `sessions` actually covers (lags sessionsSince while a wider one loads). */
+  const [loadedSince, setLoadedSince] = useState<number | null>(null);
+  /** Set once the loaded sessions are confirmed by the server, so they're complete. */
+  const [serverSynced, setServerSynced] = useState(false);
+  const [summaries, setSummaries] = useState<Map<string, DayTotals>>(() => new Map());
+  const [summariesReady, setSummariesReady] = useState(false);
+  const [summariesBuilding, setSummariesBuilding] = useState(false);
 
   const done = useCallback(
     (key: keyof typeof INITIAL_LOADING) => setLoading((l) => (l[key] ? { ...l, [key]: false } : l)),
@@ -121,6 +142,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     setLoading(INITIAL_LOADING);
     setSessionsSince(startOfDay(Date.now() - INITIAL_WINDOW_DAYS * DAY_MS));
+    setLoadedSince(null);
+    setServerSynced(false);
+    setSummaries(new Map());
+    setSummariesReady(false);
+    setSummariesBuilding(false);
   }
 
   useEffect(() => {
@@ -169,6 +195,16 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         },
         fail('settings', 'settings')
       ),
+      onSnapshot(
+        dailyRef(uid),
+        (snap) => {
+          const next = new Map<string, DayTotals>();
+          for (const d of snap.docs) if (isDateKey(d.id)) next.set(d.id, parseDayTotals(d.data()));
+          setSummaries(next);
+          done('daily');
+        },
+        fail('daily', 'history summary')
+      ),
     ];
     return () => unsubs.forEach((u) => u());
   }, [uid, done, fail]);
@@ -181,15 +217,102 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       where('started_at', '>=', sessionsSince),
       orderBy('started_at', 'desc')
     );
+    setServerSynced(false);
+    let first = true;
     return onSnapshot(
       q,
+      // Metadata changes too, to learn when cached results are confirmed by the
+      // server (the documents themselves often don't change at that point).
+      { includeMetadataChanges: true },
       (snap) => {
-        setSessions(snap.docs.flatMap((d) => parseSession(d.id, d.data()) ?? []));
+        if (first || snap.docChanges().length > 0) {
+          setSessions(snap.docs.flatMap((d) => parseSession(d.id, d.data()) ?? []));
+          setLoadedSince(sessionsSince);
+          first = false;
+        }
+        setServerSynced(!snap.metadata.fromCache);
+        useSyncStore.getState().setServerConnected(!snap.metadata.fromCache);
         done('sessions');
       },
       fail('sessions', 'sessions')
     );
   }, [uid, sessionsSince, done, fail]);
+
+  // Finish demo data that a reload cut short during sign-up.
+  useEffect(() => {
+    if (!uid) return;
+    resumeInterruptedDemoSeed(uid)
+      .then((resumed) => resumed && toast.success('Your demo data is ready.'))
+      .catch((err) => console.error('[data] Demo data setup failed:', err));
+  }, [uid]);
+
+  // Build the daily summaries from the full history once per account. Skipped
+  // offline: the local cache only holds part of the history.
+  useEffect(() => {
+    if (!uid) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        if (navigator.onLine && !(await summariesUpToDate(uid))) {
+          if (!cancelled) setSummariesBuilding(true);
+          await rebuildSummaries(uid);
+        }
+        if (!cancelled) setSummariesReady(true);
+      } catch (err) {
+        console.error('[data] Building daily summaries failed:', err);
+      } finally {
+        if (!cancelled) setSummariesBuilding(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [uid]);
+
+  // Keep the summaries of loaded days in step with their sessions, whichever
+  // way the sessions changed (timer, edits, import, another device). Only
+  // complete, server-confirmed data is used, so a partial cache can never
+  // overwrite a correct summary.
+  useEffect(() => {
+    if (!uid || !summariesReady || !serverSynced || loadedSince !== sessionsSince) return;
+    if (loading.daily) return;
+    const timer = window.setTimeout(() => {
+      const live = summarizeSessions(sessions);
+      const startKey = formatDateKey(new Date(loadedSince));
+      const changes = new Map<string, DayTotals | null>();
+      for (const [key, day] of live) {
+        const stored = summaries.get(key);
+        if (!stored || dayFingerprint(stored) !== dayFingerprint(day)) changes.set(key, day);
+      }
+      for (const key of summaries.keys()) {
+        if (key >= startKey && !live.has(key)) changes.set(key, null);
+      }
+      if (changes.size > 0) {
+        writeDays(uid, changes).catch((err) =>
+          console.error('[data] Updating daily summaries failed:', err)
+        );
+      }
+    }, SUMMARY_SYNC_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [
+    uid,
+    summariesReady,
+    serverSynced,
+    loadedSince,
+    sessionsSince,
+    sessions,
+    summaries,
+    loading.daily,
+  ]);
+
+  // Stored summaries for older days, live sessions for the loaded window.
+  const dailyTotals = useMemo(() => {
+    const merged = new Map<string, DayTotals>();
+    const startKey = loadedSince === null ? '' : formatDateKey(new Date(loadedSince));
+    for (const [key, day] of summaries) if (key < startKey) merged.set(key, day);
+    for (const [key, day] of summarizeSessions(sessions)) merged.set(key, day);
+    return merged;
+  }, [summaries, sessions, loadedSince]);
 
   // Apply the accent colour from settings.
   useEffect(() => {
@@ -203,7 +326,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const loadOlderSessions = useCallback(() => {
     setLoading((l) => ({ ...l, sessions: true }));
-    setSessionsSince((since) => startOfDay(since - 365 * DAY_MS));
+    setSessionsSince((since) => startOfDay(since - 180 * DAY_MS));
   }, []);
 
   const ensureSessionsSince = useCallback((ms: number) => {
@@ -227,6 +350,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       sessionsSince,
       loadOlderSessions,
       ensureSessionsSince,
+      dailyTotals,
+      summariesBuilding,
     }),
     [
       projects,
@@ -239,6 +364,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       sessionsSince,
       loadOlderSessions,
       ensureSessionsSince,
+      dailyTotals,
+      summariesBuilding,
     ]
   );
 

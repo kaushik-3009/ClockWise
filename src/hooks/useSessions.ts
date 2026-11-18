@@ -6,15 +6,23 @@ import { createSession, updateSession, deleteSession } from '@/db/queries/sessio
 import type { Session } from '@/types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** A little over a year covers the heatmap, streaks and all stat periods. */
-export const HISTORY_WINDOW_DAYS = 400;
+/**
+ * Enough for every stat period with its comparison (this month vs last month).
+ * Longer-range views use the daily summaries (useDailyTotals) instead.
+ */
+export const STATS_WINDOW_DAYS = 70;
+
+/** Window (in days) that reaches back to `date`, and at least STATS_WINDOW_DAYS. */
+export function windowReaching(date: Date): number {
+  return Math.max(STATS_WINDOW_DAYS, Math.ceil((Date.now() - date.getTime()) / DAY_MS) + 1);
+}
 
 /**
  * Sessions in the shared window. `windowDays` is how far back the caller needs;
- * the window only ever widens, so most pages ask for the full history window and
- * the always-mounted sidebar asks for just the current week.
+ * the window only ever widens. Pages ask for what they chart; the always-mounted
+ * sidebar asks for just the current week.
  */
-export function useSessions(projectId?: string, windowDays = HISTORY_WINDOW_DAYS) {
+export function useSessions(projectId?: string, windowDays = STATS_WINDOW_DAYS) {
   const { user } = useAuth();
   const {
     sessions: all,

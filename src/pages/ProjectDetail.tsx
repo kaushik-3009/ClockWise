@@ -3,7 +3,8 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Pencil, Trash2, Archive, ArchiveRestore, Plus, Play } from 'lucide-react';
 import { useProjects } from '@/hooks/useProjects';
 import { useTasks } from '@/hooks/useTasks';
-import { useSessions } from '@/hooks/useSessions';
+import { useDailyTotals } from '@/hooks/useDailyTotals';
+import { totalsBy } from '@/lib/daily';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { timerSetContext } from '@/lib/timerController';
 import { TaskRow } from '@/components/projects/TaskRow';
@@ -13,7 +14,6 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { PageSpinner } from '@/components/ui/Skeleton';
 import { toast } from '@/components/ui/Toast';
 import { PROJECT_COLORS } from '@/lib/constants';
-import { completedFocusCountBy, focusSecondsBy } from '@/lib/stats';
 import { formatDuration } from '@/lib/time';
 import type { Task } from '@/types';
 
@@ -28,7 +28,6 @@ export function ProjectDetailPage() {
   const { projects, activeProjects, loading, editProject, removeProject, archive, unarchive } =
     useProjects();
   const { tasks, addTask, editTask, removeTask, setCompleted } = useTasks(id);
-  const { sessions } = useSessions(id);
 
   const [editProjectOpen, setEditProjectOpen] = useState(false);
   const [addTaskOpen, setAddTaskOpen] = useState(false);
@@ -43,20 +42,12 @@ export function ProjectDetailPage() {
   const project = useMemo(() => projects.find((p) => p.id === id), [projects, id]);
   usePageTitle(project?.name ?? 'Project');
 
-  const totalFocusSeconds = useMemo(
-    () =>
-      sessions.filter((s) => s.type === 'focus').reduce((sum, s) => sum + s.duration_seconds, 0),
-    [sessions]
-  );
-  const completedCount = useMemo(
-    () => sessions.filter((s) => s.type === 'focus' && s.completed).length,
-    [sessions]
-  );
-  const taskTotals = useMemo(() => focusSecondsBy(sessions, (s) => s.task_id), [sessions]);
-  const taskPomodoros = useMemo(
-    () => completedFocusCountBy(sessions, (s) => s.task_id),
-    [sessions]
-  );
+  // All-time totals from the daily summaries.
+  const { daily, loading: totalsLoading } = useDailyTotals();
+  const projectTotal = useMemo(() => totalsBy(daily, 'projects').get(id ?? ''), [daily, id]);
+  const totalFocusSeconds = projectTotal?.seconds ?? 0;
+  const completedCount = projectTotal?.completed ?? 0;
+  const taskTotals = useMemo(() => totalsBy(daily, 'tasks'), [daily]);
 
   // Open tasks first (by priority), completed tasks last.
   const sortedTasks = useMemo(
@@ -172,12 +163,16 @@ export function ProjectDetailPage() {
             )}
           </div>
           {project.description && <p className="text-sm text-text-sub">{project.description}</p>}
-          <p className="mt-3 text-sm text-text-sub">
-            <span className="font-display text-3xl font-bold italic text-text-base">
-              {formatDuration(totalFocusSeconds)}
-            </span>{' '}
-            focused · {completedCount} completed {completedCount === 1 ? 'pomodoro' : 'pomodoros'}
-          </p>
+          {totalsLoading ? (
+            <div className="mt-3 h-9 w-56 animate-pulse rounded bg-bg-tertiary" />
+          ) : (
+            <p className="mt-3 text-sm text-text-sub">
+              <span className="font-display text-3xl font-bold italic text-text-base">
+                {formatDuration(totalFocusSeconds)}
+              </span>{' '}
+              focused · {completedCount} completed {completedCount === 1 ? 'pomodoro' : 'pomodoros'}
+            </p>
+          )}
         </div>
         {!archived && (
           <button type="button" onClick={() => focusOn()} className="btn-primary shrink-0">
@@ -208,8 +203,10 @@ export function ProjectDetailPage() {
             <TaskRow
               key={task.id}
               task={task}
-              totalFocusSeconds={taskTotals.get(task.id) ?? 0}
-              completedPomodoros={taskPomodoros.get(task.id) ?? 0}
+              totalFocusSeconds={
+                totalsLoading ? undefined : (taskTotals.get(task.id)?.seconds ?? 0)
+              }
+              completedPomodoros={taskTotals.get(task.id)?.completed ?? 0}
               onToggleComplete={(done) => setCompleted(task.id, done)}
               onEdit={() => setEditingTask(task)}
               onDelete={() =>

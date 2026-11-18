@@ -14,23 +14,24 @@ function daysBetween(a: Date, b: Date): number {
   return Math.round((utcB - utcA) / 86_400_000);
 }
 
+/** Sessions, or focus seconds already totalled per day key (e.g. from daily summaries). */
+export type FocusDays = Session[] | Map<string, number>;
+
+const toByDay = (input: FocusDays) => (input instanceof Map ? input : focusSecondsByDay(input));
+
 /**
  * Sorted date keys of days with at least a minute of focus. Zero-length or
  * trivially short sessions (e.g. abandoned instantly) don't make a day active.
  */
-export function getActiveDays(sessions: Session[]): string[] {
-  return [...focusSecondsByDay(sessions)]
+export function getActiveDays(input: FocusDays): string[] {
+  return [...toByDay(input)]
     .filter(([, seconds]) => seconds >= ACTIVE_DAY_MIN_SECONDS)
     .map(([key]) => key)
     .sort();
 }
 
-/**
- * Consecutive active days ending today — or yesterday, so a streak isn't shown
- * as broken before you've had a chance to focus today. No upper limit.
- */
-export function computeCurrentStreak(sessions: Session[], now = new Date()): number {
-  const active = new Set(getActiveDays(sessions));
+export function computeCurrentStreak(input: FocusDays, now = new Date()): number {
+  const active = new Set(getActiveDays(input));
   if (active.size === 0) return 0;
 
   const check = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -47,8 +48,8 @@ export function computeCurrentStreak(sessions: Session[], now = new Date()): num
   return streak;
 }
 
-export function computeLongestStreak(sessions: Session[]): number {
-  const activeDays = getActiveDays(sessions);
+export function computeLongestStreak(input: FocusDays): number {
+  const activeDays = getActiveDays(input);
   if (activeDays.length === 0) return 0;
 
   let maxStreak = 1;

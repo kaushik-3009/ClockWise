@@ -8,7 +8,6 @@ import {
   useRouteError,
   Link,
 } from 'react-router-dom';
-import { AppShell } from '@/components/layout/AppShell';
 import {
   ErrorBoundary,
   isChunkLoadError,
@@ -16,13 +15,8 @@ import {
 } from '@/components/ui/ErrorBoundary';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { FullPageSpinner, PageSpinner } from '@/components/ui/Skeleton';
-import { DataProvider } from '@/lib/data';
 import { useAuth } from '@/lib/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { TimerPage } from '@/pages/Timer';
-import { LandingPage } from '@/pages/Landing';
-import { LoginPage } from '@/pages/Login';
-import { SignupPage } from '@/pages/Signup';
 
 // The vite:preloadError handler in main.tsx swallows a failed chunk load, which
 // leaves the module undefined; turn that back into a chunk error so the error
@@ -35,6 +29,14 @@ const page = <T extends string>(load: () => Promise<Record<T, React.ComponentTyp
     })
   );
 
+// Everything is split by entry point: visitors on the landing or sign-in pages
+// don't download the app (or Firestore), and the signed-in app doesn't download
+// the marketing page.
+const LandingPage = page(() => import('@/pages/Landing'), 'LandingPage');
+const LoginPage = page(() => import('@/pages/Login'), 'LoginPage');
+const SignupPage = page(() => import('@/pages/Signup'), 'SignupPage');
+const SignedInApp = page(() => import('@/components/layout/SignedInApp'), 'SignedInApp');
+const TimerPage = page(() => import('@/pages/Timer'), 'TimerPage');
 const StatisticsPage = page(() => import('@/pages/Statistics'), 'StatisticsPage');
 const ProjectsPage = page(() => import('@/pages/Projects'), 'ProjectsPage');
 const ProjectDetailPage = page(() => import('@/pages/ProjectDetail'), 'ProjectDetailPage');
@@ -95,15 +97,19 @@ function AuthAwareLanding() {
   const { user, loading } = useAuth();
   if (loading) return <FullPageSpinner />;
   if (user) return <Navigate to="/timer" replace />;
-  return <LandingPage />;
+  return (
+    <Suspense fallback={<FullPageSpinner />}>
+      <LandingPage />
+    </Suspense>
+  );
 }
 
 function ProtectedLayout() {
   return (
     <ProtectedRoute>
-      <DataProvider>
-        <AppShell />
-      </DataProvider>
+      <Suspense fallback={<FullPageSpinner />}>
+        <SignedInApp />
+      </Suspense>
     </ProtectedRoute>
   );
 }
@@ -116,7 +122,11 @@ function AuthLayout() {
     const from = (location.state as { from?: string } | null)?.from;
     return <Navigate to={from && from.startsWith('/') ? from : '/timer'} replace />;
   }
-  return <Outlet />;
+  return (
+    <Suspense fallback={<FullPageSpinner />}>
+      <Outlet />
+    </Suspense>
+  );
 }
 
 const wrap = (el: React.ReactNode) => <RouteWrapper>{el}</RouteWrapper>;

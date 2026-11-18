@@ -292,7 +292,7 @@ export function TaskPicker({
                         setCreatingTaskProjectId(project.id);
                         setNewTaskName('');
                       }}
-                      className="flex min-h-10 items-center gap-1.5 px-3 text-xs text-text-sub transition-colors hover:text-brand-text"
+                      className="flex min-h-11 items-center gap-1.5 px-3 text-xs text-text-sub transition-colors hover:text-brand-text"
                     >
                       <Plus className="w-3 h-3" />
                       Add task

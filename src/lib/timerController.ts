@@ -64,6 +64,22 @@ export function timerPause(): void {
   apply(useTimerStore.getState().pause(Date.now()));
 }
 
+/**
+ * Pause without the click sound, e.g. while a "Reset the timer?" dialog is open,
+ * so the phase can't end behind it. Returns whether the timer was running.
+ */
+export function timerHold(): boolean {
+  if (useTimerStore.getState().status !== 'running') return false;
+  apply(useTimerStore.getState().pause(Date.now()));
+  return true;
+}
+
+/** Undo timerHold() (dialog cancelled). */
+export function timerResume(): void {
+  if (useTimerStore.getState().status === 'paused')
+    apply(useTimerStore.getState().play(Date.now()));
+}
+
 export function timerToggle(): void {
   if (useTimerStore.getState().status === 'running') timerPause();
   else timerPlay();

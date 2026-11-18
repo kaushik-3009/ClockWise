@@ -1,5 +1,5 @@
 import { doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
-import { getFirebaseFirestore } from '@/lib/firebase';
+import { getFirebaseFirestore } from '@/lib/firestore';
 import { toUpdate } from '@/db/clean';
 import type { TimerTemplate } from '@/types';
 

@@ -15,8 +15,12 @@ export function isFocus(s: Session): boolean {
   return s.type === 'focus';
 }
 
+/**
+ * In [start, end] and not in the future. Sessions can only be dated ahead by
+ * clock skew or an import; counting them would show work that hasn't happened.
+ */
 function inRange(s: Session, startMs: number, endMs: number) {
-  return s.started_at >= startMs && s.started_at <= endMs;
+  return s.started_at >= startMs && s.started_at <= Math.min(endMs, Date.now());
 }
 
 /** Total focus seconds grouped by a key (project_id, task_id, …). */
@@ -147,6 +151,17 @@ export function computeBestDay(
   return { name: WEEKDAYS[totals.indexOf(max)], seconds: max };
 }
 
+/** Weekday with the most focus over all the days given, or null if there was none. */
+export function computeBestWeekday(byDay: Map<string, number>): string | null {
+  const totals = WEEKDAYS.map(() => 0);
+  for (const [key, seconds] of byDay) {
+    const [y, m, d] = key.split('-').map(Number);
+    totals[new Date(y, m - 1, d).getDay()] += seconds;
+  }
+  const max = Math.max(...totals);
+  return max > 0 ? WEEKDAYS[totals.indexOf(max)] : null;
+}
+
 /** Calendar days in [start, end], counted by date (correct across DST changes). */
 export function countDays(start: Date, end: Date): number {
   if (end < start) return 0;
@@ -189,13 +204,14 @@ export function computeTopNShare(
 }
 
 /** Best calendar month by focus time, e.g. { name: 'March 2026', focusSeconds }. */
-export function computeBestMonth(sessions: Session[]): { name: string; focusSeconds: number } {
+export function computeBestMonth(byDay: Map<string, number>): {
+  name: string;
+  focusSeconds: number;
+} {
   const months = new Map<string, number>();
-  for (const s of sessions) {
-    if (!isFocus(s)) continue;
-    const d = new Date(s.started_at);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    months.set(key, (months.get(key) ?? 0) + s.duration_seconds);
+  for (const [day, seconds] of byDay) {
+    const key = day.slice(0, 7);
+    months.set(key, (months.get(key) ?? 0) + seconds);
   }
   let bestKey = '';
   let bestVal = 0;
@@ -242,6 +258,25 @@ export const HEATMAP_GREEN = [
   'var(--heatmap-4)',
 ] as const;
 
+/**
+ * Whole percentages of `values` that add up to exactly 100 (largest remainder),
+ * so a list of shares never totals 99% or 101%.
+ */
+export function roundPercentages(values: number[]): number[] {
+  const total = values.reduce((sum, v) => sum + v, 0);
+  if (total <= 0) return values.map(() => 0);
+  const exact = values.map((v) => (v / total) * 100);
+  const out = exact.map(Math.floor);
+  let left = 100 - out.reduce((sum, v) => sum + v, 0);
+  const byRemainder = exact.map((v, i) => ({ i, r: v - Math.floor(v) })).sort((a, b) => b.r - a.r);
+  for (const { i } of byRemainder) {
+    if (left <= 0) break;
+    out[i]++;
+    left--;
+  }
+  return out;
+}
+
 export interface DistributionItem {
   key: string;
   name: string;
@@ -279,10 +314,9 @@ export function projectDistribution(
     total += s.duration_seconds;
     map.set(key, item);
   }
-  const items = [...map.values()]
-    .map((i) => ({ ...i, pct: total > 0 ? Math.round((i.seconds / total) * 100) : 0 }))
-    .sort((a, b) => b.seconds - a.seconds);
-  return { items, total };
+  const items = [...map.values()].sort((a, b) => b.seconds - a.seconds);
+  const pcts = roundPercentages(items.map((i) => i.seconds));
+  return { items: items.map((i, n) => ({ ...i, pct: pcts[n] })), total };
 }
 
 /** Focus seconds for each of the last `days` days, oldest first. */

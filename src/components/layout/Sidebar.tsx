@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useToday } from '@/hooks/useToday';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
@@ -71,8 +71,34 @@ export function Sidebar() {
       <span className="whitespace-nowrap">{text}</span>
     );
 
+  // Collapsed, the items are icons only: show their name next to them on hover
+  // and on keyboard focus (a native title tooltip is mouse-only and slow). The
+  // sidebar clips overflow, so the tip is positioned against the viewport.
+  const [tip, setTip] = useState<{ text: string; top: number } | null>(null);
+  const showTip = (e: React.SyntheticEvent) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-tip]');
+    if (!el?.dataset.tip) return setTip(null);
+    const rect = el.getBoundingClientRect();
+    setTip({ text: el.dataset.tip, top: rect.top + rect.height / 2 });
+  };
+
   return (
-    <div className="flex h-full flex-col py-4">
+    <div
+      className="flex h-full flex-col py-4"
+      onMouseOver={collapsed ? showTip : undefined}
+      onFocus={collapsed ? showTip : undefined}
+      onMouseLeave={() => setTip(null)}
+      onBlur={() => setTip(null)}
+    >
+      {collapsed && tip && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed left-[4.5rem] z-[60] -translate-y-1/2 whitespace-nowrap rounded-md bg-text-base px-2.5 py-1 text-xs font-medium text-bg-primary shadow-elevated"
+          style={{ top: tip.top }}
+        >
+          {tip.text}
+        </div>
+      )}
       <Link
         to="/timer"
         aria-label="ClockWise — go to the timer"
@@ -121,7 +147,7 @@ export function Sidebar() {
           <NavLink
             key={item.path}
             to={item.path}
-            title={collapsed ? item.label : undefined}
+            data-tip={collapsed ? item.label : undefined}
             className={({ isActive }) => itemClass(collapsed, isActive)}
           >
             <item.icon className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -133,7 +159,7 @@ export function Sidebar() {
       <div className="flex shrink-0 flex-col gap-0.5 px-2">
         <NavLink
           to="/settings"
-          title={collapsed ? 'Settings' : undefined}
+          data-tip={collapsed ? 'Settings' : undefined}
           className={({ isActive }) => itemClass(collapsed, isActive)}
         >
           <Settings className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -142,7 +168,7 @@ export function Sidebar() {
         <button
           type="button"
           onClick={() => setTheme(isDark ? 'light' : 'dark')}
-          title={collapsed ? (isDark ? 'Light mode' : 'Dark mode') : undefined}
+          data-tip={collapsed ? (isDark ? 'Light mode' : 'Dark mode') : undefined}
           className={itemClass(collapsed)}
         >
           {isDark ? (
@@ -155,7 +181,7 @@ export function Sidebar() {
         <button
           type="button"
           onClick={() => void logOut()}
-          title={collapsed ? 'Log out' : undefined}
+          data-tip={collapsed ? 'Log out' : undefined}
           className={itemClass(collapsed)}
         >
           <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -165,7 +191,7 @@ export function Sidebar() {
           type="button"
           onClick={toggleSidebar}
           aria-expanded={!collapsed}
-          title={collapsed ? 'Expand sidebar' : undefined}
+          data-tip={collapsed ? 'Expand sidebar' : undefined}
           className={itemClass(collapsed)}
         >
           {collapsed ? (

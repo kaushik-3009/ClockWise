@@ -129,11 +129,11 @@ export function TemplatesPage() {
                       <dd className="font-medium text-text-base">{v}</dd>
                     </div>
                   ))}
-                  <div className="col-span-2 text-text-sub">
-                    Long break after every {template.long_break_after_n} focus{' '}
-                    {template.long_break_after_n === 1 ? 'phase' : 'phases'}
-                  </div>
                 </dl>
+                <p className="-mt-2 mb-4 text-sm text-text-sub">
+                  Long break after every {template.long_break_after_n} focus{' '}
+                  {template.long_break_after_n === 1 ? 'phase' : 'phases'}
+                </p>
 
                 <div className="mt-auto flex items-center justify-between gap-3">
                   <span className="text-xs text-text-sub">

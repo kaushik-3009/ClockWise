@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
-import { getFirebaseFirestore } from '@/lib/firebase';
+import { getFirebaseFirestore } from '@/lib/firestore';
 import { useAuth } from '@/lib/useAuth';
 import { useData } from '@/hooks/useData';
 import { normalizeSettings } from '@/db/parse';

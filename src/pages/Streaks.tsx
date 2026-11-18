@@ -1,5 +1,7 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useSessions } from '@/hooks/useSessions';
+import { useDailyTotals } from '@/hooks/useDailyTotals';
+import { focusByDay } from '@/lib/daily';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { HeatmapCalendar } from '@/components/stats/HeatmapCalendar';
 import { StreakHeroCard } from '@/components/stats/StreakHeroCard';
@@ -10,8 +12,8 @@ import { formatDuration } from '@/lib/time';
 import {
   ACTIVE_DAY_MIN_SECONDS,
   computeActiveDaysThisMonth,
-  computeBestDay,
   computeBestMonth,
+  computeBestWeekday,
   computePeriodStats,
   dailyFocusSeries,
   deltaPercent,
@@ -21,19 +23,16 @@ import { periodFor, previousPeriod } from '@/lib/period';
 
 export function StreaksPage() {
   usePageTitle('Streaks');
-  const { sessions, loading, sessionsSince, loadOlderSessions } = useSessions();
+  const { sessions, loading: sessionsLoading } = useSessions();
+  // All-time figures come from the daily summaries, so they aren't capped by
+  // how many sessions are loaded.
+  const { daily, loading: dailyLoading, summariesBuilding } = useDailyTotals();
+  const loading = sessionsLoading || dailyLoading;
+  const byDay = useMemo(() => focusByDay(daily), [daily]);
 
-  const currentStreak = useMemo(() => computeCurrentStreak(sessions), [sessions]);
-  const longestStreak = useMemo(() => computeLongestStreak(sessions), [sessions]);
-
-  // Only ~13 months of sessions are loaded by default. If the current streak
-  // reaches back to the start of that window, load older history so the count
-  // isn't cut off.
-  const daysLoaded = Math.floor((Date.now() - sessionsSince) / 86_400_000);
-  useEffect(() => {
-    if (!loading && currentStreak > 0 && currentStreak >= daysLoaded - 1) loadOlderSessions();
-  }, [loading, currentStreak, daysLoaded, loadOlderSessions]);
-  const bestMonth = useMemo(() => computeBestMonth(sessions), [sessions]);
+  const currentStreak = useMemo(() => computeCurrentStreak(byDay), [byDay]);
+  const longestStreak = useMemo(() => computeLongestStreak(byDay), [byDay]);
+  const bestMonth = useMemo(() => computeBestMonth(byDay), [byDay]);
   const activeThisMonth = useMemo(() => computeActiveDaysThisMonth(sessions), [sessions]);
 
   const lastWeek = useMemo(
@@ -59,14 +58,12 @@ export function StreaksPage() {
     return { stats, delta: deltaPercent(stats.focus_seconds, prev.focus_seconds) };
   }, [sessions]);
 
-  const bestWeekday = useMemo(() => {
-    const all = computeBestDay(sessions, new Date(0), new Date());
-    return all?.name ?? '—';
-  }, [sessions]);
+  const bestWeekday = useMemo(() => computeBestWeekday(byDay) ?? '—', [byDay]);
 
   if (loading) {
     return (
       <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:p-12">
+        <h1 className="sr-only">Streaks</h1>
         <ChartSkeleton />
       </div>
     );
@@ -93,7 +90,7 @@ export function StreaksPage() {
           <StatsList
             rows={[
               {
-                label: `Longest streak (since ${new Date(sessionsSince).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })})`,
+                label: 'Longest streak',
                 value: `${longestStreak} ${longestStreak === 1 ? 'day' : 'days'}`,
               },
               {
@@ -105,6 +102,11 @@ export function StreaksPage() {
               { label: 'Strongest weekday (all time)', value: bestWeekday },
             ]}
           />
+          {summariesBuilding && (
+            <p className="px-1 text-xs text-text-muted">
+              Adding up your older history… all-time figures will update in a moment.
+            </p>
+          )}
           <p className="px-1 text-xs font-semibold">
             Focus this month: <DeltaBadge delta={month.delta} comparedTo="this point last month" />
           </p>

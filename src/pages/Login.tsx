@@ -65,7 +65,7 @@ export function LoginPage() {
           <Link
             to="/signup"
             state={location.state}
-            className="font-semibold text-brand-text hover:underline"
+            className="inline-flex min-h-11 items-center font-semibold text-brand-text hover:underline"
           >
             Create an account
           </Link>
@@ -98,7 +98,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={handlePasswordReset}
-              className="min-h-9 text-sm font-medium text-brand-text hover:underline"
+              className="min-h-11 min-w-11 text-sm font-medium text-brand-text hover:underline"
             >
               Forgot password?
             </button>

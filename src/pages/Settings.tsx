@@ -77,6 +77,9 @@ function NumberField({
   onCommit: (value: number) => void;
 }) {
   const [draft, setDraft] = useState(String(value));
+  /** Says so when a typed value was changed to fit the allowed range. */
+  const [adjusted, setAdjusted] = useState<string | null>(null);
+  const noteId = useId();
   useEffect(() => setDraft(String(value)), [value]);
 
   const commit = () => {
@@ -86,6 +89,15 @@ function NumberField({
       return;
     }
     const clamped = Math.min(max, Math.max(min, step === 1 ? Math.round(n) : n));
+    setAdjusted(
+      clamped === n
+        ? null
+        : n > max
+          ? `The most is ${max}, so it was set to ${max}.`
+          : n < min
+            ? `The least is ${min}, so it was set to ${min}.`
+            : `Rounded to ${clamped}.`
+    );
     setDraft(String(clamped));
     if (clamped !== value) onCommit(clamped);
   };
@@ -101,8 +113,12 @@ function NumberField({
           max={max}
           step={step}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setAdjusted(null);
+          }}
           onBlur={commit}
+          aria-describedby={adjusted ? noteId : undefined}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
           className="field pr-12"
         />
@@ -112,6 +128,11 @@ function NumberField({
           </span>
         )}
       </span>
+      {adjusted && (
+        <span id={noteId} role="status" className="text-xs text-text-sub">
+          {adjusted}
+        </span>
+      )}
     </label>
   );
 }

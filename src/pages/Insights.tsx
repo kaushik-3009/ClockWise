@@ -5,10 +5,12 @@ import { WeekdayChart } from '@/components/stats/WeekdayChart';
 import { PeriodHeader } from '@/components/stats/PeriodHeader';
 import { KpiCard, DeltaBadge } from '@/components/stats/StatCard';
 import { ChartSkeleton } from '@/components/ui/Skeleton';
-import { useSessions } from '@/hooks/useSessions';
+import { useSessions, windowReaching } from '@/hooks/useSessions';
+import { useDailyTotals } from '@/hooks/useDailyTotals';
+import { focusByDay } from '@/lib/daily';
 import { useProjects } from '@/hooks/useProjects';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { usePeriod } from '@/lib/period';
+import { comparedToLabel, usePeriod } from '@/lib/period';
 import { formatDuration } from '@/lib/time';
 import {
   computeBestDay,
@@ -56,7 +58,8 @@ export function InsightsPage() {
   usePageTitle('Insights');
   const nav = usePeriod('month');
   const { period, previous, isCurrent, granularity } = nav;
-  const { sessions, loading } = useSessions();
+  // Paging back to older periods widens the loaded window to reach them.
+  const { sessions, loading } = useSessions(undefined, windowReaching(previous.start));
   const { projects } = useProjects();
 
   const periodFocus = useMemo(
@@ -86,7 +89,8 @@ export function InsightsPage() {
     () => computeBestDay(sessions, period.start, period.end),
     [sessions, period]
   );
-  const bestMonth = useMemo(() => computeBestMonth(sessions), [sessions]);
+  const { daily } = useDailyTotals();
+  const bestMonth = useMemo(() => computeBestMonth(focusByDay(daily)), [daily]);
   const topProject = useMemo(
     () => projectDistribution(sessions, projects, period.start, period.end).items[0],
     [sessions, projects, period]
@@ -119,7 +123,7 @@ export function InsightsPage() {
     [periodFocus]
   );
 
-  const comparedTo = isCurrent ? `this point last ${granularity}` : `the previous ${granularity}`;
+  const comparedTo = comparedToLabel(granularity, isCurrent);
 
   if (loading) {
     return (

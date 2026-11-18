@@ -6,9 +6,10 @@ import {
   doc,
   type DocumentReference,
 } from 'firebase/firestore';
-import { getFirebaseFirestore } from '@/lib/firebase';
+import { getFirebaseFirestore } from '@/lib/firestore';
 import { stripUndefined } from '@/db/clean';
 import { DEFAULT_SETTINGS } from '@/db/queries/settings';
+import { rebuildSummaries } from '@/db/queries/daily';
 import type { Project, Task, Session, TimerTemplate } from '@/types';
 
 const PROJECT_SEEDS: Omit<Project, 'id' | 'created_at' | 'user_id'>[] = [
@@ -312,6 +313,8 @@ export async function seedNewUser(userId: string, includeDemoData = false): Prom
 
   await commitInChunks(ops);
   await seedDefaultsOnly(userId);
+  // Demo sessions reach back months, beyond what the app keeps in sync itself.
+  await rebuildSummaries(userId);
 }
 
 /** Accounts being deleted; never re-seeded for the rest of this page load. */
@@ -358,12 +361,13 @@ export async function clearUserData(userId: string): Promise<void> {
   const db = getFirebaseFirestore();
   // Templates are kept so the stock ones stay available after a wipe.
   // 'streaks' is a legacy collection from older versions; clear it too.
-  const collections = ['projects', 'tasks', 'sessions', 'streaks', 'settings'] as const;
+  const collections = ['projects', 'tasks', 'sessions', 'streaks', 'settings', 'daily'] as const;
   for (const name of collections) {
     const snap = await getDocs(collection(db, 'users', userId, name));
     await commitInChunks(snap.docs.map((d) => ({ ref: d.ref })));
   }
   await seedDefaultsOnly(userId);
+  await rebuildSummaries(userId);
 }
 
 /** Delete every document the user owns (used when deleting the account). */
@@ -378,6 +382,8 @@ export async function deleteAllUserData(userId: string): Promise<void> {
     'settings',
     'templates',
     'backups',
+    'daily',
+    'meta',
   ];
   for (const name of collections) {
     const snap = await getDocs(collection(db, 'users', userId, name));
@@ -389,4 +395,47 @@ export async function deleteAllUserData(userId: string): Promise<void> {
 export async function seedUserDemoData(userId: string): Promise<void> {
   await clearUserData(userId);
   await seedNewUser(userId, true);
+}
+
+/**
+ * Demo data for a new sign-up is written in the background after the app has
+ * already opened, so a reload or a closed tab can cut it short. A marker in
+ * localStorage records the unfinished job; the next launch starts it over
+ * (clearing the partial data first, which is safe on a brand-new account).
+ */
+const DEMO_PENDING_KEY = 'clockwise-demo-pending';
+let demoSeedRunning = false;
+
+export async function seedNewUserWithMarker(userId: string, includeDemoData: boolean) {
+  if (!includeDemoData) return seedNewUser(userId, false);
+  demoSeedRunning = true;
+  try {
+    localStorage.setItem(DEMO_PENDING_KEY, userId);
+  } catch {
+    /* storage blocked: no resume, same as before */
+  }
+  try {
+    await seedNewUser(userId, true);
+    localStorage.removeItem(DEMO_PENDING_KEY);
+  } finally {
+    demoSeedRunning = false;
+  }
+}
+
+export async function resumeInterruptedDemoSeed(userId: string): Promise<boolean> {
+  let pending: string | null = null;
+  try {
+    pending = localStorage.getItem(DEMO_PENDING_KEY);
+  } catch {
+    return false;
+  }
+  if (pending !== userId || demoSeedRunning || !navigator.onLine) return false;
+  demoSeedRunning = true;
+  try {
+    await seedUserDemoData(userId);
+    localStorage.removeItem(DEMO_PENDING_KEY);
+    return true;
+  } finally {
+    demoSeedRunning = false;
+  }
 }

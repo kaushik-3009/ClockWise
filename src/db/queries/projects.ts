@@ -8,7 +8,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { getFirebaseFirestore } from '@/lib/firebase';
+import { getFirebaseFirestore } from '@/lib/firestore';
 import { stripUndefined, toUpdate } from '@/db/clean';
 import type { Project } from '@/types';
 

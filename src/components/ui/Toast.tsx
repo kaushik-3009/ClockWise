@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { trackWrite } from '@/stores/syncStore';
 
 interface ToastAction {
   label: string;
@@ -55,6 +56,7 @@ export const toast = {
  */
 // eslint-disable-next-line react-refresh/only-export-components
 export function reportFailure(promise: Promise<unknown>, message: string): void {
+  trackWrite(promise);
   promise.catch((err) => {
     console.error(`[write] ${message}:`, err);
     toast.error(message);
@@ -72,7 +74,7 @@ function ToastItem({ toast: item }: { toast: Toast }) {
   useEffect(() => {
     if (held) return;
     // Errors and actionable toasts stay longer so they can be read and used.
-    const ms = item.action ? 10000 : item.type === 'error' ? 7000 : 4000;
+    const ms = item.action ? 20000 : item.type === 'error' ? 7000 : 4000;
     const timer = setTimeout(() => removeToast(item.id), ms);
     return () => clearTimeout(timer);
   }, [item.id, item.type, item.action, removeToast, held]);

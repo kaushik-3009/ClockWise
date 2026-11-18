@@ -1,6 +1,7 @@
 import { collection, getDocs, writeBatch, doc, setDoc } from 'firebase/firestore';
-import { getFirebaseFirestore } from '@/lib/firebase';
+import { getFirebaseFirestore } from '@/lib/firestore';
 import { stripUndefined } from '@/db/clean';
+import { rebuildSummaries } from '@/db/queries/daily';
 import {
   isValidId,
   normalizeSettings,
@@ -275,6 +276,12 @@ export async function importData(userId: string, raw: unknown): Promise<ImportSu
       `${reason}. ${written} of ${ops.length} records were saved; importing the same file again is safe.`
     );
   }
+
+  // Imported sessions can be from any date; recompute the daily totals. If this
+  // fails, the import itself still succeeded and the next launch retries.
+  await rebuildSummaries(userId).catch((err) =>
+    console.error('[import] Rebuilding daily summaries failed:', err)
+  );
 
   return {
     projects: projects.length,

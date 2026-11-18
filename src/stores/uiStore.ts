@@ -60,4 +60,8 @@ export function applyTheme(pref: ThemePreference): void {
   document
     .querySelectorAll('meta[name="theme-color"]')
     .forEach((m) => m.setAttribute('content', bg));
+  // Mirrors public/theme-init.js. iOS reads this when the app launches.
+  document
+    .querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
+    ?.setAttribute('content', theme === 'dark' ? 'black' : 'default');
 }

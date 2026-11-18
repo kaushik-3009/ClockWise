@@ -7,12 +7,16 @@ import {
   onAuthStateChanged,
   type User,
 } from 'firebase/auth';
-import { getFirebaseAuth, resetFirestore } from './firebase';
+import { getFirebaseAuth } from './firebase';
 import { AuthContext } from './authContext';
 import { useTimerStore } from '@/stores/timerStore';
 import { stopAmbient } from '@/lib/ambient';
 import { stopLofi } from '@/stores/lofiStore';
-import { timerFlushBeforeLogout } from '@/lib/timerController';
+
+// Firestore and the timer's history writes belong to the signed-in app; load
+// them on demand so the landing and sign-in pages stay light.
+const resetFirestore = () => import('./firestore').then((m) => m.resetFirestore());
+const flushTimer = () => import('@/lib/timerController').then((m) => m.timerFlushBeforeLogout());
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -53,7 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // this device: the running timer, audio, and Firestore's offline cache.
     stopAmbient();
     stopLofi();
-    await timerFlushBeforeLogout();
+    await flushTimer();
     useTimerStore.getState().resetForUser(null);
     await signOut(getFirebaseAuth());
     await resetFirestore();

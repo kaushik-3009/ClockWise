@@ -7,16 +7,6 @@ import {
   connectAuthEmulator,
   type Auth,
 } from 'firebase/auth';
-import {
-  initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-  memoryLocalCache,
-  terminate,
-  clearIndexedDbPersistence,
-  connectFirestoreEmulator,
-  type Firestore,
-} from 'firebase/firestore';
 
 const firebaseConfig: FirebaseOptions = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -40,7 +30,7 @@ function hasRequiredConfig(): boolean {
  * Local development and testing against `npm run emulators` (see README). Opt-in
  * via an env var set at build/dev time; production deploys never set it.
  */
-const useEmulators = import.meta.env.VITE_USE_EMULATORS === 'true';
+export const emulatorsEnabled = import.meta.env.VITE_USE_EMULATORS === 'true';
 
 let app: FirebaseApp | null = null;
 
@@ -67,54 +57,11 @@ export function getFirebaseAuth(): Auth {
     auth = initializeAuth(getFirebaseApp(), {
       persistence: [indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence],
     });
-    if (useEmulators) {
+    if (emulatorsEnabled) {
       connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     }
   }
   return auth;
-}
-
-let firestore: Firestore | null = null;
-
-export function getFirebaseFirestore(): Firestore {
-  if (!firestore) {
-    const base = { ignoreUndefinedProperties: true } as const;
-    try {
-      // Persistent local cache enables offline reads/writes (synced when back online)
-      // and works across multiple open tabs.
-      firestore = initializeFirestore(getFirebaseApp(), {
-        ...base,
-        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-      });
-    } catch (err) {
-      // IndexedDB can be unavailable (private mode, storage pressure on iOS).
-      // Fall back to an in-memory cache rather than failing to start.
-      console.warn('[firebase] Persistent cache unavailable, using memory cache:', err);
-      firestore = initializeFirestore(getFirebaseApp(), {
-        ...base,
-        localCache: memoryLocalCache(),
-      });
-    }
-    if (useEmulators) connectFirestoreEmulator(firestore, '127.0.0.1', 8080);
-  }
-  return firestore;
-}
-
-/**
- * Shut down Firestore and wipe its on-device cache so the next account to sign in
- * on this device can't see the previous user's data. A fresh instance is created
- * on the next getFirebaseFirestore() call.
- */
-export async function resetFirestore(): Promise<void> {
-  if (!firestore) return;
-  const db = firestore;
-  firestore = null;
-  try {
-    await terminate(db);
-    await clearIndexedDbPersistence(db);
-  } catch (err) {
-    console.warn('[firebase] Could not clear local cache:', err);
-  }
 }
 
 /**

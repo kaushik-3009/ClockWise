@@ -8,6 +8,7 @@ import type { Task, Project } from '@/types';
 interface TaskRowProps {
   task: Task;
   project?: Project;
+  /** Undefined while totals are still loading. */
   totalFocusSeconds?: number;
   completedPomodoros?: number;
   onToggleComplete?: (completed: boolean) => void;
@@ -23,7 +24,7 @@ const iconBtn =
 export const TaskRow = memo(function TaskRow({
   task,
   project,
-  totalFocusSeconds = 0,
+  totalFocusSeconds,
   completedPomodoros = 0,
   onToggleComplete,
   onPlay,
@@ -96,7 +97,11 @@ export const TaskRow = memo(function TaskRow({
               </span>
             )}
             <span>
-              {totalFocusSeconds > 0 ? formatDuration(totalFocusSeconds) : 'No focus yet'}
+              {totalFocusSeconds === undefined
+                ? '…'
+                : totalFocusSeconds > 0
+                  ? formatDuration(totalFocusSeconds)
+                  : 'No focus yet'}
             </span>
             {task.estimated_pomodoros ? (
               <span>
