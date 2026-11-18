@@ -114,13 +114,21 @@ function ProtectedLayout() {
   );
 }
 
+/**
+ * Only same-site paths are allowed after login. "//host" and "/\\host" are
+ * protocol-relative URLs that browsers resolve to another site.
+ */
+function isSafeReturnPath(path: string | undefined): path is string {
+  return !!path && path.startsWith('/') && !/^\/[/\\]/.test(path);
+}
+
 function AuthLayout() {
   const { user, loading } = useAuth();
   const location = useLocation();
   if (loading) return <FullPageSpinner />;
   if (user) {
     const from = (location.state as { from?: string } | null)?.from;
-    return <Navigate to={from && from.startsWith('/') ? from : '/timer'} replace />;
+    return <Navigate to={isSafeReturnPath(from) ? from : '/timer'} replace />;
   }
   return (
     <Suspense fallback={<FullPageSpinner />}>
