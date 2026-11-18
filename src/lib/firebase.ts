@@ -1,11 +1,12 @@
 import { initializeApp, type FirebaseApp, type FirebaseOptions } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
 import {
-  initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-  type Firestore,
-} from 'firebase/firestore';
+  initializeAuth,
+  indexedDBLocalPersistence,
+  browserLocalPersistence,
+  inMemoryPersistence,
+  connectAuthEmulator,
+  type Auth,
+} from 'firebase/auth';
 
 const firebaseConfig: FirebaseOptions = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -25,6 +26,12 @@ function hasRequiredConfig(): boolean {
   );
 }
 
+/**
+ * Local development and testing against `npm run emulators` (see README). Opt-in
+ * via an env var set at build/dev time; production deploys never set it.
+ */
+export const emulatorsEnabled = import.meta.env.VITE_USE_EMULATORS === 'true';
+
 let app: FirebaseApp | null = null;
 
 export function getFirebaseApp(): FirebaseApp {
@@ -39,19 +46,30 @@ export function getFirebaseApp(): FirebaseApp {
   return app;
 }
 
-export function getFirebaseAuth() {
-  return getAuth(getFirebaseApp());
+let auth: Auth | null = null;
+
+export function getFirebaseAuth(): Auth {
+  if (!auth) {
+    // initializeAuth (instead of getAuth) skips the popup/redirect resolver.
+    // We only use email/password, and the resolver loads apis.google.com/js/api.js
+    // plus an auth iframe — on iOS that blocks onAuthStateChanged until it loads
+    // or times out, which shows up as an endless spinner on launch.
+    auth = initializeAuth(getFirebaseApp(), {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence],
+    });
+    if (emulatorsEnabled) {
+      connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    }
+  }
+  return auth;
 }
 
-let firestore: Firestore | null = null;
-
-export function getFirebaseFirestore(): Firestore {
-  if (!firestore) {
-    // Persistent local cache enables offline reads/writes (synced when back online)
-    // and works across multiple open tabs.
-    firestore = initializeFirestore(getFirebaseApp(), {
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-    });
-  }
-  return firestore;
+/**
+ * Firestore's IndexedDB layer can die after iOS suspends and resumes the PWA
+ * ("IndexedDB connection lost" / "INTERNAL ASSERTION FAILED"). Once that happens
+ * every listener is dead, so the only reliable recovery is a reload.
+ */
+export function isFatalFirestoreError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err ?? '');
+  return /INTERNAL ASSERTION FAILED|IndexedDB|database connection is closing/i.test(message);
 }

@@ -3,15 +3,18 @@ import {
   doc,
   getDocs,
   setDoc,
+  updateDoc,
   deleteDoc,
   query,
   where,
   orderBy,
 } from 'firebase/firestore';
-import { getFirebaseFirestore } from '@/lib/firebase';
+import { getFirebaseFirestore } from '@/lib/firestore';
+import { stripUndefined, toUpdate } from '@/db/clean';
+import { parseSession } from '@/db/parse';
 import type { Session } from '@/types';
 
-function sessionsRef(userId: string) {
+export function sessionsRef(userId: string) {
   return collection(getFirebaseFirestore(), 'users', userId, 'sessions');
 }
 
@@ -31,30 +34,33 @@ export async function getSessionsInRange(
     orderBy('started_at', 'desc')
   );
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((d) => ({ ...(d.data() as Session), id: d.id }));
+  return snapshot.docs.flatMap((d) => parseSession(d.id, d.data()) ?? []);
 }
 
-function stripUndefined<T extends Record<string, unknown>>(obj: T): T {
-  const result = {} as Record<string, unknown>;
-  for (const [key, value] of Object.entries(obj)) {
-    if (value !== undefined) {
-      result[key] = value;
-    }
+const INTEGER_FIELDS = ['started_at', 'ended_at', 'duration_seconds', 'phase_number'] as const;
+
+/** The security rules require whole numbers; fractional minutes from a form would otherwise fail the write. */
+function wholeNumbers<T extends Partial<Session>>(data: T): T {
+  const out = { ...data };
+  for (const key of INTEGER_FIELDS) {
+    const value = out[key];
+    if (typeof value === 'number') (out as Record<string, unknown>)[key] = Math.round(value);
   }
-  return result as T;
+  return out;
 }
 
-export async function createSession(
+export function createSession(
   userId: string,
-  data: Omit<Session, 'id' | 'user_id'>
-): Promise<Session> {
+  data: Omit<Session, 'id' | 'user_id'>,
+  /** Pass a deterministic id to make the write idempotent (e.g. from several tabs). */
+  id: string = crypto.randomUUID()
+): { session: Session; written: Promise<void> } {
   const session: Session = stripUndefined({
-    ...data,
+    ...wholeNumbers(data),
     user_id: userId,
-    id: crypto.randomUUID(),
-  }) as Session;
-  await setDoc(sessionRef(userId, session.id), session);
-  return session;
+    id,
+  });
+  return { session, written: setDoc(sessionRef(userId, session.id), session) };
 }
 
 export async function updateSession(
@@ -62,7 +68,7 @@ export async function updateSession(
   id: string,
   changes: Partial<Omit<Session, 'id' | 'user_id'>>
 ): Promise<void> {
-  await setDoc(sessionRef(userId, id), changes, { merge: true });
+  await updateDoc(sessionRef(userId, id), toUpdate(wholeNumbers(changes)));
 }
 
 export async function deleteSession(userId: string, id: string): Promise<void> {

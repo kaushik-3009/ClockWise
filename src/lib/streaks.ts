@@ -1,4 +1,5 @@
 import { formatDateKey } from './time';
+import { ACTIVE_DAY_MIN_SECONDS, focusSecondsByDay } from './stats';
 import type { Session } from '@/types';
 
 function parseDateKey(key: string): Date {
@@ -6,71 +7,60 @@ function parseDateKey(key: string): Date {
   return new Date(y, m - 1, d);
 }
 
+/** Whole calendar days from a to b (DST-safe: compares local dates, not ms). */
 function daysBetween(a: Date, b: Date): number {
-  const msPerDay = 1000 * 60 * 60 * 24;
-  const start = new Date(a.getFullYear(), a.getMonth(), a.getDate());
-  const end = new Date(b.getFullYear(), b.getMonth(), b.getDate());
-  return Math.round((end.getTime() - start.getTime()) / msPerDay);
+  const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+  const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+  return Math.round((utcB - utcA) / 86_400_000);
 }
 
-export function getActiveDays(sessions: Session[]): string[] {
-  const active = new Set<string>();
-  for (const s of sessions) {
-    if (s.type !== 'focus') continue;
-    active.add(formatDateKey(new Date(s.started_at)));
-  }
-  return Array.from(active).sort();
+/** Sessions, or focus seconds already totalled per day key (e.g. from daily summaries). */
+export type FocusDays = Session[] | Map<string, number>;
+
+const toByDay = (input: FocusDays) => (input instanceof Map ? input : focusSecondsByDay(input));
+
+/**
+ * Sorted date keys of days with at least a minute of focus. Zero-length or
+ * trivially short sessions (e.g. abandoned instantly) don't make a day active.
+ */
+export function getActiveDays(input: FocusDays): string[] {
+  return [...toByDay(input)]
+    .filter(([, seconds]) => seconds >= ACTIVE_DAY_MIN_SECONDS)
+    .map(([key]) => key)
+    .sort();
 }
 
-export function computeCurrentStreak(sessions: Session[]): number {
-  const activeDays = getActiveDays(sessions);
-  if (activeDays.length === 0) return 0;
+export function computeCurrentStreak(input: FocusDays, now = new Date()): number {
+  const active = new Set(getActiveDays(input));
+  if (active.size === 0) return 0;
 
-  const today = formatDateKey(new Date());
-  const todayDate = new Date();
-  const yesterdayDate = new Date(todayDate);
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterday = formatDateKey(yesterdayDate);
-
-  const mostRecentDay = activeDays[activeDays.length - 1];
-  if (mostRecentDay !== today && mostRecentDay !== yesterday) {
-    return 0;
+  const check = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (!active.has(formatDateKey(check))) {
+    check.setDate(check.getDate() - 1);
+    if (!active.has(formatDateKey(check))) return 0;
   }
 
   let streak = 0;
-  const checkDate = mostRecentDay === today ? new Date(todayDate) : new Date(yesterdayDate);
-
-  for (let i = 0; i < 365; i++) {
-    const key = formatDateKey(checkDate);
-    if (activeDays.includes(key)) {
-      streak++;
-      checkDate.setDate(checkDate.getDate() - 1);
-    } else {
-      break;
-    }
+  while (active.has(formatDateKey(check))) {
+    streak++;
+    check.setDate(check.getDate() - 1);
   }
-
   return streak;
 }
 
-export function computeLongestStreak(sessions: Session[]): number {
-  const activeDays = getActiveDays(sessions);
+export function computeLongestStreak(input: FocusDays): number {
+  const activeDays = getActiveDays(input);
   if (activeDays.length === 0) return 0;
 
-  let maxStreak = 0;
-  let currentStreak = 1;
-  let prevDate = parseDateKey(activeDays[0]);
-
+  let maxStreak = 1;
+  let current = 1;
   for (let i = 1; i < activeDays.length; i++) {
-    const date = parseDateKey(activeDays[i]);
-    if (daysBetween(prevDate, date) === 1) {
-      currentStreak++;
+    if (daysBetween(parseDateKey(activeDays[i - 1]), parseDateKey(activeDays[i])) === 1) {
+      current++;
+      maxStreak = Math.max(maxStreak, current);
     } else {
-      maxStreak = Math.max(maxStreak, currentStreak);
-      currentStreak = 1;
+      current = 1;
     }
-    prevDate = date;
   }
-
-  return Math.max(maxStreak, currentStreak);
+  return maxStreak;
 }
