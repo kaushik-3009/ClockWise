@@ -158,7 +158,7 @@ export const TaskRow = memo(function TaskRow({
             <button
               type="button"
               onClick={onPlay}
-              className="ml-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-solid text-white hover:opacity-90"
+              className="ml-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-solid text-white hover:brightness-90"
               aria-label={`Focus on "${task.name}"`}
             >
               <Play className="ml-0.5 h-4 w-4 fill-current" />

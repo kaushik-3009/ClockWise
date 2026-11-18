@@ -36,11 +36,25 @@ export function TimerEngine() {
     if (loading.projects || loading.tasks) return;
     const project = activeProjectId ? projects.find((p) => p.id === activeProjectId) : undefined;
     const task = activeTaskId ? tasks.find((t) => t.id === activeTaskId) : undefined;
-    const projectGone =
-      activeProjectId !== undefined && (!project || project.status === 'archived');
-    const taskGone = activeTaskId !== undefined && (!task || task.is_completed);
-    if (projectGone) timerSetContext(undefined, undefined);
-    else if (taskGone) timerSetContext(activeProjectId, undefined);
+    if (activeProjectId !== undefined && project?.status === 'archived') {
+      timerSetContext(undefined, undefined);
+      return;
+    }
+    if (activeTaskId !== undefined && task?.is_completed) {
+      timerSetContext(activeProjectId, undefined);
+      return;
+    }
+    // Missing from the lists usually means deleted, but a project or task that
+    // was just created (e.g. in the task picker) is selected before it shows up
+    // here. Give it a moment; if it appears, this effect re-runs and cancels.
+    const projectMissing = activeProjectId !== undefined && !project;
+    const taskMissing = activeTaskId !== undefined && !task;
+    if (!projectMissing && !taskMissing) return;
+    const timer = window.setTimeout(() => {
+      if (projectMissing) timerSetContext(undefined, undefined);
+      else timerSetContext(activeProjectId, undefined);
+    }, 5000);
+    return () => window.clearTimeout(timer);
   }, [projects, tasks, loading.projects, loading.tasks, activeProjectId, activeTaskId]);
 
   // A timer saved by a different account on this device is discarded.

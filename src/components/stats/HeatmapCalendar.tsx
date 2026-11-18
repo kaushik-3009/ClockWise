@@ -477,13 +477,13 @@ export function HeatmapCalendar() {
 
       {/* Legend */}
       <div className="flex items-center justify-center gap-4 mt-4 flex-wrap">
-        <span className="text-2xs text-text-muted font-medium">Less focus</span>
+        <span className="text-xs text-text-sub font-medium">Less focus</span>
         <div className="flex items-center gap-1.5">
           {HEATMAP_GREEN.map((color, i) => (
             <div key={i} className="w-3 h-3 rounded-sm" style={{ backgroundColor: color }} />
           ))}
         </div>
-        <span className="text-2xs text-text-muted font-medium">More focus</span>
+        <span className="text-xs text-text-sub font-medium">More focus</span>
       </div>
 
       {/* Tooltip */}

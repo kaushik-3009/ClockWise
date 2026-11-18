@@ -206,10 +206,10 @@ body {
 html.has-mini-timer .toast-region {
   bottom: calc(128px + env(safe-area-inset-bottom));
 }
+/* Desktop: bottom right, clear of page actions (top) and the music dock (bottom). */
 @media (min-width: 1024px) {
   .toast-region {
-    bottom: auto;
-    top: 24px;
+    bottom: 96px;
   }
 }
 
@@ -276,7 +276,7 @@ a {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-brand-solid text-white hover:opacity-90;
+    @apply btn bg-brand-solid text-white hover:brightness-90;
   }
   .btn-secondary {
     @apply btn border border-border-input font-medium text-text-sub hover:bg-bg-secondary hover:text-text-base;
@@ -285,7 +285,7 @@ a {
     @apply btn border border-border-input font-medium text-error-text hover:border-error hover:bg-error-light;
   }
   .btn-danger-solid {
-    @apply btn bg-error-solid text-white hover:opacity-90;
+    @apply btn bg-error-solid text-white hover:brightness-90;
   }
 }
 

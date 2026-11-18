@@ -58,7 +58,7 @@ function RouteError() {
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="h-11 rounded-md bg-brand-solid px-5 text-sm font-medium text-white hover:opacity-90"
+        className="h-11 rounded-md bg-brand-solid px-5 text-sm font-medium text-white hover:brightness-90"
       >
         Reload
       </button>
@@ -76,7 +76,7 @@ function NotFound() {
       <p className="mt-2 text-sm text-text-sub">The link may be old or mistyped.</p>
       <Link
         to={user ? '/timer' : '/'}
-        className="mt-6 inline-flex h-11 items-center rounded-md bg-brand-solid px-5 text-sm font-semibold text-white hover:opacity-90"
+        className="mt-6 inline-flex h-11 items-center rounded-md bg-brand-solid px-5 text-sm font-semibold text-white hover:brightness-90"
       >
         {user ? 'Back to the timer' : 'Go to the home page'}
       </Link>

@@ -54,7 +54,7 @@ export function SessionCompleteOverlay({
             onClose();
             onStartNew();
           }}
-          className="h-12 w-full rounded-md bg-brand-solid text-sm font-semibold text-white transition-colors hover:opacity-90"
+          className="h-12 w-full rounded-md bg-brand-solid text-sm font-semibold text-white transition-colors hover:brightness-90"
         >
           Start a new session
         </button>

@@ -41,7 +41,7 @@ export function FocusVsBreakDonut({
             description={`Focus ${focusPct}% (${formatDuration(focusSeconds)}), breaks ${100 - focusPct}% (${formatDuration(breakSeconds)}).`}
           >
             <span className="text-2xl font-display font-bold text-text-base">{focusPct}%</span>
-            <span className="text-2xs text-text-sub">Focus</span>
+            <span className="text-xs text-text-sub">Focus</span>
           </Donut>
           <div className="flex justify-center gap-6 mt-3">
             <div className="flex items-center gap-2">

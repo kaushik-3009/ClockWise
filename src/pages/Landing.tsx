@@ -40,7 +40,7 @@ function HeatmapMock() {
 }
 
 const cta =
-  'inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand-solid px-7 text-md font-semibold text-white transition-opacity hover:opacity-90';
+  'inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand-solid px-7 text-md font-semibold text-white transition hover:brightness-90';
 
 export function LandingPage() {
   usePageTitle('');
@@ -72,7 +72,7 @@ export function LandingPage() {
             </Link>
             <Link
               to="/signup"
-              className="flex min-h-11 items-center rounded-lg bg-brand-solid px-4 text-sm font-semibold text-white hover:opacity-90"
+              className="flex min-h-11 items-center rounded-lg bg-brand-solid px-4 text-sm font-semibold text-white hover:brightness-90"
             >
               Get started
             </Link>

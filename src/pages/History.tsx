@@ -400,7 +400,10 @@ export function HistoryPage() {
                             </span>
                             <span className="truncate text-xs text-text-sub">
                               {formatTime(session.started_at)}–{formatTime(end)}
-                              {session.type === 'focus' && ` · ${projectName}`}
+                              {/* The project is the title when there's no task; don't repeat it. */}
+                              {session.type === 'focus' &&
+                                title !== projectName &&
+                                ` · ${projectName}`}
                             </span>
                             {session.started_at > Date.now() && (
                               <span className="text-xs font-medium text-warning-text">

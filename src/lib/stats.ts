@@ -135,6 +135,13 @@ export function computeCurrentWeekFocusSeconds(sessions: Session[], now = new Da
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+/** Index (Date#getDay) of the largest total; ties go to the earliest day of a Monday-first week. */
+function topWeekday(totals: number[]): number {
+  let best = 1;
+  for (const i of [1, 2, 3, 4, 5, 6, 0]) if (totals[i] > totals[best]) best = i;
+  return best;
+}
+
 /** Weekday with the most focus in the period, or null if there was none. */
 export function computeBestDay(
   sessions: Session[],
@@ -148,7 +155,7 @@ export function computeBestDay(
   }
   const max = Math.max(...totals);
   if (max === 0) return null;
-  return { name: WEEKDAYS[totals.indexOf(max)], seconds: max };
+  return { name: WEEKDAYS[topWeekday(totals)], seconds: max };
 }
 
 /** Weekday with the most focus over all the days given, or null if there was none. */
@@ -159,7 +166,7 @@ export function computeBestWeekday(byDay: Map<string, number>): string | null {
     totals[new Date(y, m - 1, d).getDay()] += seconds;
   }
   const max = Math.max(...totals);
-  return max > 0 ? WEEKDAYS[totals.indexOf(max)] : null;
+  return max > 0 ? WEEKDAYS[topWeekday(totals)] : null;
 }
 
 /** Calendar days in [start, end], counted by date (correct across DST changes). */

@@ -18,8 +18,10 @@ export function WeekdayChart({ data, insight, className }: WeekdayChartProps) {
   const max = Math.max(...data.map((d) => d.seconds), 1);
   const shortNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-  const bestDay = data.reduce(
-    (best, d, i) => (d.seconds > best.seconds ? { name: shortNames[i], seconds: d.seconds } : best),
+  // Ties go to the earliest day of the (Monday-first) week, as everywhere else.
+  const bestDay = MONDAY_FIRST.reduce(
+    (best, i) =>
+      data[i].seconds > best.seconds ? { name: shortNames[i], seconds: data[i].seconds } : best,
     { name: '', seconds: 0 }
   );
 

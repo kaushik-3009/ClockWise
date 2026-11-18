@@ -108,7 +108,7 @@ export const ProjectCard = memo(function ProjectCard({
             <button
               type="button"
               onClick={onPlay}
-              className="relative z-10 ml-1 flex h-11 w-11 items-center justify-center rounded-full bg-brand-solid text-white hover:opacity-90"
+              className="relative z-10 ml-1 flex h-11 w-11 items-center justify-center rounded-full bg-brand-solid text-white hover:brightness-90"
               aria-label={`Focus on ${project.name}`}
             >
               <Play className="ml-0.5 h-4 w-4 fill-current" />

@@ -41,7 +41,7 @@ export function ConfirmDialog({
             onClose();
           }}
           className={cn(
-            'h-11 flex-1 rounded-md text-sm font-semibold text-white transition-colors hover:opacity-90',
+            'h-11 flex-1 rounded-md text-sm font-semibold text-white transition-colors hover:brightness-90',
             variant === 'danger' ? 'bg-error-solid' : 'bg-brand-solid'
           )}
         >
