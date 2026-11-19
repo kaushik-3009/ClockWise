@@ -144,14 +144,14 @@ export function TimerPage() {
           {/* One row on every width: the chips shrink and truncate instead of wrapping. */}
           <div className="flex w-full min-w-0 items-center justify-center gap-2">
             <FocusingOnBar
-              className="min-w-0"
+              className="min-w-0 max-w-[60%]"
               projectName={displayName}
               projectColor={displayColor}
               onSelectProject={timerSetContext}
               selectedProjectId={activeProjectId}
               selectedTaskId={activeTaskId}
             />
-            <TemplateSelector className="min-w-0" />
+            <TemplateSelector className="min-w-0 max-w-[50%]" />
           </div>
 
           <PhaseBadge

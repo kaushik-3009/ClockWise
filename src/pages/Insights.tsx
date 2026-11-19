@@ -4,7 +4,7 @@ import { Brain, Calendar, Lightbulb, Target } from 'lucide-react';
 import { WeekdayChart } from '@/components/stats/WeekdayChart';
 import { PeriodHeader } from '@/components/stats/PeriodHeader';
 import { KpiCard, DeltaBadge } from '@/components/stats/StatCard';
-import { ChartSkeleton } from '@/components/ui/Skeleton';
+import { ChartSkeleton, Skeleton, StatCardSkeleton } from '@/components/ui/Skeleton';
 import { STATS_WINDOW_DAYS, useSessions, windowReaching } from '@/hooks/useSessions';
 import { usePlan } from '@/hooks/usePlan';
 import { freeStatsCutoff } from '@/lib/plan';
@@ -149,7 +149,20 @@ export function InsightsPage() {
   if (loading || dailyLoading) {
     return (
       <PageFrame>
-        <ChartSkeleton />
+        <div className="mb-6">
+          <h1 className="text-2xl font-semibold text-text-base">Insights</h1>
+          <p className="text-sm text-text-sub">When and how you focus best.</p>
+        </div>
+        <Skeleton className="mb-6 h-11 w-full" />
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <StatCardSkeleton key={i} />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+          <ChartSkeleton />
+          <ChartSkeleton />
+        </div>
       </PageFrame>
     );
   }

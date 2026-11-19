@@ -49,9 +49,11 @@ const itemClass = (collapsed: boolean, active = false) =>
 
 export function Sidebar() {
   const { sidebarCollapsed: collapsed, toggleSidebar, theme, setTheme } = useUiStore();
-  const { settings } = useSettings();
+  const { settings, loading: settingsLoading } = useSettings();
   // The weekly goal only needs this week; don't make every page load a year of history.
-  const { sessions } = useSessions(undefined, 8);
+  const { sessions, loading: sessionsLoading } = useSessions(undefined, 8);
+  // Until both arrive the numbers would be defaults or zero: show a placeholder.
+  const goalReady = !settingsLoading && !sessionsLoading;
   const { logOut } = useAuth();
   const { isPro, paywallEnabled } = usePlan();
   const onTimerPage = useLocation().pathname === '/timer';
@@ -106,7 +108,7 @@ export function Sidebar() {
         to="/timer"
         aria-label="ClockWise — go to the timer"
         className={cn(
-          'mb-4 flex shrink-0 items-center px-4 transition-opacity hover:opacity-80',
+          'mx-2 mb-4 flex shrink-0 items-center rounded-md px-2 transition-opacity hover:opacity-80',
           collapsed && 'justify-center px-0'
         )}
       >
@@ -131,7 +133,7 @@ export function Sidebar() {
             <div className="mb-1.5 flex items-center justify-between">
               <span className="text-xs font-medium text-text-sub">Weekly goal</span>
               <span className="text-xs text-text-sub">
-                {formatDuration(weekFocusSeconds)} of {goalHours}h
+                {goalReady ? `${formatDuration(weekFocusSeconds)} of ${goalHours}h` : '…'}
               </span>
             </div>
             <div
@@ -144,7 +146,7 @@ export function Sidebar() {
             >
               <div
                 className="h-full rounded-full bg-brand transition-all duration-slow"
-                style={{ width: `${goalPct}%` }}
+                style={{ width: `${goalReady ? goalPct : 0}%` }}
               />
             </div>
           </div>

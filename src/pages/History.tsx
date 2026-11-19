@@ -22,7 +22,7 @@ import { groupSessionsByDay } from '@/lib/stats';
 import { PROJECT_COLORS } from '@/lib/constants';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SessionEditModal } from '@/components/ui/SessionEditModal';
-import { TaskRowSkeleton } from '@/components/ui/Skeleton';
+import { Skeleton, TaskRowSkeleton } from '@/components/ui/Skeleton';
 import { toast } from '@/components/ui/Toast';
 import { cn } from '@/lib/cn';
 import type { Session, PhaseType } from '@/types';
@@ -331,6 +331,12 @@ export function HistoryPage() {
 
       {loading ? (
         <div className="flex flex-col gap-2">
+          {/* The summary tiles appear above the list once loaded. */}
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-[95px] rounded-lg" />
+            ))}
+          </div>
           {[0, 1, 2, 3].map((i) => (
             <TaskRowSkeleton key={i} />
           ))}
@@ -406,7 +412,7 @@ export function HistoryPage() {
                             style={{ backgroundColor: color }}
                           />
                           <div className="flex min-w-0 flex-1 flex-col py-1">
-                            <span className="truncate text-sm font-medium text-text-base">
+                            <span className="line-clamp-2 text-sm font-medium text-text-base [overflow-wrap:anywhere]">
                               {title}
                             </span>
                             <span className="truncate text-xs text-text-sub">

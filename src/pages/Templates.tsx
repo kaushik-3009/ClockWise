@@ -97,7 +97,7 @@ export function TemplatesPage() {
                 )}
               >
                 <div className="mb-3 flex items-start justify-between gap-2">
-                  <h2 className="min-w-0 break-words pt-2 font-semibold text-text-base">
+                  <h2 className="min-w-0 pt-2 font-semibold text-text-base [overflow-wrap:anywhere]">
                     {template.name}
                     {active && (
                       <span className="ml-2 whitespace-nowrap rounded bg-brand-alpha px-1.5 py-0.5 align-middle text-xs font-semibold text-brand-text">

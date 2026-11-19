@@ -78,7 +78,7 @@ export function MusicPlayer() {
   // The panel opens below the dock, which sits at the bottom of the page: on
   // short phones it would open below the fold, so bring it into view.
   useEffect(() => {
-    if (!open) return;
+    if (!open || window.matchMedia?.('(min-width: 1024px)').matches) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     panelRef.current?.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
   }, [open]);

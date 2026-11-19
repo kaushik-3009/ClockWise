@@ -81,8 +81,16 @@ export function StreaksPage() {
   if (loading) {
     return (
       <PageFrame>
-        <h1 className="sr-only">Streaks</h1>
-        <ChartSkeleton />
+        <div className="mb-6">
+          <h1 className="text-2xl font-semibold text-text-base">Streaks</h1>
+          <p className="text-sm text-text-sub">
+            A day counts when you focus for at least a minute. Build the habit one day at a time.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <ChartSkeleton className="min-h-[420px]" />
+          <ChartSkeleton />
+        </div>
       </PageFrame>
     );
   }

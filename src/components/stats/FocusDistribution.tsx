@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import { formatDuration } from '@/lib/time';
 import { PROJECT_COLORS } from '@/lib/constants';
@@ -10,6 +11,8 @@ interface FocusItem {
   seconds: number;
   pct: number;
 }
+
+const VISIBLE_ROWS = 6;
 
 interface FocusDistributionProps {
   items: FocusItem[];
@@ -24,6 +27,9 @@ export function FocusDistribution({
   weeklyTargetPct,
   className,
 }: FocusDistributionProps) {
+  // Long lists stretch the card (and its row neighbour): show the top few.
+  const [showAll, setShowAll] = useState(false);
+  const shown = showAll ? items : items.slice(0, VISIBLE_ROWS);
   if (items.length === 0) {
     return (
       <div className={cn('bg-bg-card border border-border-base rounded-lg p-5', className)}>
@@ -50,7 +56,7 @@ export function FocusDistribution({
       </div>
 
       <div className="flex flex-col gap-3.5">
-        {items.map((item, idx) => {
+        {shown.map((item, idx) => {
           const color = PROJECT_COLORS[item.color as keyof typeof PROJECT_COLORS];
           return (
             <div key={item.key}>
@@ -84,6 +90,15 @@ export function FocusDistribution({
           );
         })}
       </div>
+      {items.length > VISIBLE_ROWS && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          className="-mb-2 mt-2 min-h-11 text-sm font-medium text-brand-text hover:underline"
+        >
+          {showAll ? 'Show fewer' : `Show all ${items.length}`}
+        </button>
+      )}
 
       {/* "Top 2 share" says nothing with two projects or fewer (it's always 100%). */}
       {((topNShare !== undefined && items.length > 2) || weeklyTargetPct !== undefined) && (

@@ -16,7 +16,7 @@ import { SessionsChart } from '@/components/stats/SessionsChart';
 import { FocusVsBreakDonut } from '@/components/stats/FocusVsBreakDonut';
 import { FocusDistribution } from '@/components/stats/FocusDistribution';
 import { TrendChart } from '@/components/stats/TrendChart';
-import { ChartSkeleton, StatCardSkeleton } from '@/components/ui/Skeleton';
+import { ChartSkeleton, Skeleton, StatCardSkeleton } from '@/components/ui/Skeleton';
 import {
   computePeriodStats,
   computeCurrentWeekFocusSeconds,
@@ -180,13 +180,17 @@ export function StatisticsPage() {
   if (loading || dailyLoading) {
     return (
       <PageFrame>
-        <h1 className="sr-only">Statistics</h1>
-        <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <h1 className="mb-6 text-2xl font-semibold text-text-base">Statistics</h1>
+        <Skeleton className="mb-6 h-11 w-full" />
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <StatCardSkeleton key={i} />
           ))}
         </div>
-        <ChartSkeleton />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+          <ChartSkeleton />
+          <ChartSkeleton />
+        </div>
       </PageFrame>
     );
   }

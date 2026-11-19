@@ -71,7 +71,7 @@ export const TaskRow = memo(function TaskRow({
           <div className="flex items-center gap-2">
             <p
               className={cn(
-                'truncate text-sm font-medium',
+                'line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]',
                 task.is_completed ? 'text-text-muted line-through' : 'text-text-base'
               )}
             >

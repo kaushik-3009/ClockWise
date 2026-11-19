@@ -132,7 +132,11 @@ export function TemplateForm({ open, template, onClose, onSave }: TemplateFormPr
             ? `One round lasts ${formatDuration(preview)}.`
             : 'Use whole numbers within each field’s range.'}
         </p>
-        {error && <p className="text-sm text-error-text">{error}</p>}
+        {error && (
+          <p role="alert" className="text-xs text-error-text">
+            {error}
+          </p>
+        )}
 
         <button type="submit" className="btn-primary h-12 w-full">
           {template ? 'Save changes' : 'Create template'}
