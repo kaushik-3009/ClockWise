@@ -14,8 +14,10 @@ import {
   Sun,
   Moon,
   Settings,
+  Sparkles,
   LogOut,
 } from 'lucide-react';
+import { usePlan } from '@/hooks/usePlan';
 import { useAuth } from '@/lib/useAuth';
 import { cn } from '@/lib/cn';
 import { useUiStore, resolveTheme } from '@/stores/uiStore';
@@ -51,6 +53,7 @@ export function Sidebar() {
   // The weekly goal only needs this week; don't make every page load a year of history.
   const { sessions } = useSessions(undefined, 8);
   const { logOut } = useAuth();
+  const { isPro, paywallEnabled } = usePlan();
   const onTimerPage = useLocation().pathname === '/timer';
 
   const today = useToday();
@@ -157,6 +160,16 @@ export function Sidebar() {
       </nav>
 
       <div className="flex shrink-0 flex-col gap-0.5 px-2">
+        {paywallEnabled && !isPro && (
+          <NavLink
+            to="/upgrade"
+            data-tip={collapsed ? 'Upgrade to Pro' : undefined}
+            className={({ isActive }) => itemClass(collapsed, isActive)}
+          >
+            <Sparkles className="h-5 w-5 shrink-0 text-brand-text" aria-hidden="true" />
+            {label('Upgrade to Pro')}
+          </NavLink>
+        )}
         <NavLink
           to="/settings"
           data-tip={collapsed ? 'Settings' : undefined}

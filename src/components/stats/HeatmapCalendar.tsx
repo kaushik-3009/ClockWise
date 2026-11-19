@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { rovingKeyDown } from '@/lib/roving';
 import { useDailyTotals } from '@/hooks/useDailyTotals';
+import { usePlan } from '@/hooks/usePlan';
 import { focusByDay } from '@/lib/daily';
 import { ACTIVE_DAY_MIN_SECONDS, getHeatmapIntensityLevel, HEATMAP_GREEN } from '@/lib/stats';
 import { formatDateKey, formatDuration } from '@/lib/time';
@@ -51,6 +52,7 @@ interface DayCell {
 export function HeatmapCalendar() {
   // Daily summaries cover all time without loading every session.
   const { daily } = useDailyTotals();
+  const { isPro } = usePlan();
   const byDay = useMemo(() => focusByDay(daily), [daily]);
   const navigate = useNavigate();
   const [hoveredCell, setHoveredCell] = useState<{
@@ -64,17 +66,26 @@ export function HeatmapCalendar() {
 
   const now = new Date();
   const currentYear = now.getFullYear();
+  // Free accounts browse this year; earlier years are Pro.
   const firstYear = useMemo(
     () =>
-      [...byDay.keys()].reduce((min, key) => Math.min(min, Number(key.slice(0, 4))), currentYear),
-    [byDay, currentYear]
+      isPro
+        ? [...byDay.keys()].reduce(
+            (min, key) => Math.min(min, Number(key.slice(0, 4))),
+            currentYear
+          )
+        : currentYear,
+    [byDay, currentYear, isPro]
   );
+  const atFirstMonth =
+    currentMonth.getFullYear() === firstYear && currentMonth.getMonth() === 0 && !isPro;
   const years = Array.from({ length: currentYear - firstYear + 1 }, (_, i) => currentYear - i);
 
   const prevMonth = () => {
     setCurrentMonth((d) => {
       // Always step from the 1st, so Mar 31 → Feb doesn't overflow into March.
-      return new Date(d.getFullYear(), d.getMonth() - 1, 1);
+      const prev = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+      return prev.getFullYear() < firstYear ? d : prev;
     });
   };
   const nextMonth = () => {
@@ -319,7 +330,8 @@ export function HeatmapCalendar() {
               <button
                 type="button"
                 onClick={prevMonth}
-                className="flex h-11 w-11 items-center justify-center rounded-md text-text-sub transition-colors hover:bg-bg-secondary hover:text-text-base"
+                disabled={atFirstMonth}
+                className="flex h-11 w-11 items-center justify-center rounded-md text-text-sub transition-colors hover:bg-bg-secondary hover:text-text-base disabled:opacity-40"
                 aria-label="Previous month"
               >
                 <ChevronLeft className="w-4 h-4" />

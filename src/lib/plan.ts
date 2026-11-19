@@ -1,0 +1,140 @@
+import { PRESET_COLORS } from '@/lib/constants';
+
+// Free vs Pro. Everything about who gets what lives here, so the limits and
+// the launch rules can change in one place.
+//
+// The paywall ships switched off (VITE_PAYWALL unset): everyone is treated as
+// Pro and no upsell is shown. Turning it on is a deploy-time switch.
+
+export type Plan = 'free' | 'pro';
+
+/** Why an account is on its plan; shown in Settings. */
+export type PlanSource = 'paywall_off' | 'subscription' | 'lifetime' | 'launch_grant' | 'free';
+
+export const PAYWALL_ENABLED = import.meta.env.VITE_PAYWALL === 'true';
+
+/** Accounts created before this date get Pro free for LAUNCH_GRANT_DAYS from it. */
+const LAUNCH_DATE = Date.parse(import.meta.env.VITE_PAYWALL_LAUNCH ?? '');
+const LAUNCH_GRANT_DAYS = 90;
+const DAY_MS = 86_400_000;
+
+export const FREE_LIMITS = {
+  /** Statistics and Insights periods that start further back are Pro. */
+  statsDays: 30,
+  /** Templates a free account can create (the stock ones don't count). */
+  customTemplates: 4,
+  ambientSounds: ['rain', 'white'] as readonly string[],
+  /** The first N accent presets are free. */
+  accentColors: 3,
+} as const;
+
+export const PRICES = {
+  yearly: { amount: 12, label: '$12 a year', perMonth: '$1 a month' },
+  lifetime: { amount: 24, label: '$24 once' },
+} as const;
+
+/** Checkout links from the payment provider, with `{uid}` where the account id goes. */
+export const CHECKOUT_URLS = {
+  yearly: import.meta.env.VITE_CHECKOUT_URL_YEARLY as string | undefined,
+  lifetime: import.meta.env.VITE_CHECKOUT_URL_LIFETIME as string | undefined,
+  manage: import.meta.env.VITE_MANAGE_SUBSCRIPTION_URL as string | undefined,
+};
+
+export function checkoutUrl(template: string | undefined, uid: string): string | null {
+  if (!template) return null;
+  return template.split('{uid}').join(encodeURIComponent(uid));
+}
+
+/**
+ * Pro granted by the server (written by the payment webhook; clients can't
+ * write it). Stored at users/{uid}/meta/entitlement.
+ */
+export interface Entitlement {
+  plan: Plan;
+  source: 'subscription' | 'lifetime' | 'grant';
+  /** Epoch ms; null = no end (lifetime). */
+  expires_at: number | null;
+}
+
+export function parseEntitlement(data: unknown): Entitlement | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const d = data as Record<string, unknown>;
+  if (d.plan !== 'pro') return null;
+  const source =
+    d.source === 'subscription' || d.source === 'lifetime' || d.source === 'grant'
+      ? d.source
+      : 'subscription';
+  const expires =
+    typeof d.expires_at === 'number' && Number.isFinite(d.expires_at) ? d.expires_at : null;
+  return { plan: 'pro', source, expires_at: source === 'lifetime' ? null : expires };
+}
+
+export interface PlanState {
+  plan: Plan;
+  isPro: boolean;
+  source: PlanSource;
+  /** When Pro ends, if it does (epoch ms). */
+  expiresAt: number | null;
+}
+
+export function resolvePlan({
+  paywallEnabled = PAYWALL_ENABLED,
+  entitlement,
+  accountCreatedAt,
+  launchDate = LAUNCH_DATE,
+  now = Date.now(),
+}: {
+  paywallEnabled?: boolean;
+  entitlement: Entitlement | null;
+  accountCreatedAt: number | null;
+  launchDate?: number;
+  now?: number;
+}): PlanState {
+  const pro = (source: PlanSource, expiresAt: number | null): PlanState => ({
+    plan: 'pro',
+    isPro: true,
+    source,
+    expiresAt,
+  });
+  if (!paywallEnabled) return pro('paywall_off', null);
+
+  if (entitlement) {
+    // A lapsed subscription keeps working for a 3-day grace period, so a late
+    // renewal webhook (or a phone that's been offline) doesn't lock anyone out.
+    const graceEnd = entitlement.expires_at === null ? null : entitlement.expires_at + 3 * DAY_MS;
+    if (graceEnd === null || now < graceEnd) {
+      return pro(
+        entitlement.source === 'lifetime' ? 'lifetime' : 'subscription',
+        entitlement.expires_at
+      );
+    }
+  }
+
+  if (Number.isFinite(launchDate) && accountCreatedAt !== null && accountCreatedAt < launchDate) {
+    const grantEnd = launchDate + LAUNCH_GRANT_DAYS * DAY_MS;
+    if (now < grantEnd) return pro('launch_grant', grantEnd);
+  }
+
+  return { plan: 'free', isPro: false, source: 'free', expiresAt: null };
+}
+
+/** Earliest date (epoch ms) a free account can look at in Statistics and Insights. */
+/** Whether a setting value is usable on this plan. */
+export function ambientAllowed(isPro: boolean, sound: string): boolean {
+  return isPro || sound === 'off' || FREE_LIMITS.ambientSounds.includes(sound);
+}
+
+export function accentAllowed(isPro: boolean, color: string): boolean {
+  return (
+    isPro ||
+    PRESET_COLORS.slice(0, FREE_LIMITS.accentColors).some(
+      (c) => c.value.toLowerCase() === color.toLowerCase()
+    )
+  );
+}
+
+export function freeStatsCutoff(now = Date.now()): number {
+  const d = new Date(now - FREE_LIMITS.statsDays * DAY_MS);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}

@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { useSessions } from '@/hooks/useSessions';
 import { useDailyTotals } from '@/hooks/useDailyTotals';
+import { usePlan } from '@/hooks/usePlan';
+import { ProBadge } from '@/components/ui/ProUpsell';
 import { focusByDay } from '@/lib/daily';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { HeatmapCalendar } from '@/components/stats/HeatmapCalendar';
@@ -28,11 +30,20 @@ export function StreaksPage() {
   // how many sessions are loaded.
   const { daily, loading: dailyLoading, summariesBuilding } = useDailyTotals();
   const loading = sessionsLoading || dailyLoading;
+  const { isPro } = usePlan();
   const byDay = useMemo(() => focusByDay(daily), [daily]);
+  // The current streak is free; the all-time records are Pro, so free accounts
+  // see them for this year only.
+  const recordDays = useMemo(() => {
+    if (isPro) return byDay;
+    const year = String(new Date().getFullYear());
+    return new Map([...byDay].filter(([key]) => key.startsWith(year)));
+  }, [byDay, isPro]);
+  const scope = isPro ? '' : ' this year';
 
   const currentStreak = useMemo(() => computeCurrentStreak(byDay), [byDay]);
-  const longestStreak = useMemo(() => computeLongestStreak(byDay), [byDay]);
-  const bestMonth = useMemo(() => computeBestMonth(byDay), [byDay]);
+  const longestStreak = useMemo(() => computeLongestStreak(recordDays), [recordDays]);
+  const bestMonth = useMemo(() => computeBestMonth(recordDays), [recordDays]);
   const activeThisMonth = useMemo(() => computeActiveDaysThisMonth(sessions), [sessions]);
 
   const lastWeek = useMemo(
@@ -58,7 +69,7 @@ export function StreaksPage() {
     return { stats, delta: deltaPercent(stats.focus_seconds, prev.focus_seconds) };
   }, [sessions]);
 
-  const bestWeekday = useMemo(() => computeBestWeekday(byDay) ?? '—', [byDay]);
+  const bestWeekday = useMemo(() => computeBestWeekday(recordDays) ?? '—', [recordDays]);
 
   if (loading) {
     return (
@@ -90,7 +101,7 @@ export function StreaksPage() {
           <StatsList
             rows={[
               {
-                label: 'Longest streak',
+                label: `Longest streak${scope}`,
                 value: `${longestStreak} ${longestStreak === 1 ? 'day' : 'days'}`,
               },
               {
@@ -98,10 +109,18 @@ export function StreaksPage() {
                 value: `${activeThisMonth.active} of ${activeThisMonth.total}`,
               },
               { label: 'Focus this month', value: formatDuration(month.stats.focus_seconds) },
-              { label: 'Best month', value: bestMonth.name },
-              { label: 'Strongest weekday (all time)', value: bestWeekday },
+              { label: `Best month${scope}`, value: bestMonth.name },
+              {
+                label: isPro ? 'Strongest weekday (all time)' : 'Strongest weekday this year',
+                value: bestWeekday,
+              },
             ]}
           />
+          {!isPro && (
+            <p className="flex items-center gap-2 px-1 text-xs text-text-sub">
+              All-time records and earlier years are in <ProBadge />
+            </p>
+          )}
           {summariesBuilding && (
             <p className="px-1 text-xs text-text-muted">
               Adding up your older history… all-time figures will update in a moment.

@@ -45,6 +45,7 @@ const StreaksPage = page(() => import('@/pages/Streaks'), 'StreaksPage');
 const InsightsPage = page(() => import('@/pages/Insights'), 'InsightsPage');
 const TemplatesPage = page(() => import('@/pages/Templates'), 'TemplatesPage');
 const SettingsPage = page(() => import('@/pages/Settings'), 'SettingsPage');
+const UpgradePage = page(() => import('@/pages/Upgrade'), 'UpgradePage');
 
 function RouteError() {
   const error = useRouteError();
@@ -164,6 +165,7 @@ const router = createBrowserRouter([
       { path: 'insights', element: wrap(<InsightsPage />) },
       { path: 'templates', element: wrap(<TemplatesPage />) },
       { path: 'settings', element: wrap(<SettingsPage />) },
+      { path: 'upgrade', element: wrap(<UpgradePage />) },
     ],
   },
   { path: '*', element: <NotFound /> },

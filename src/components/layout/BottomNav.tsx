@@ -11,9 +11,11 @@ import {
   LogOut,
   MoreHorizontal,
   Settings,
+  Sparkles,
   Sun,
   Moon,
 } from 'lucide-react';
+import { usePlan } from '@/hooks/usePlan';
 import { cn } from '@/lib/cn';
 import { useAuth } from '@/lib/useAuth';
 import { useUiStore, resolveTheme } from '@/stores/uiStore';
@@ -68,6 +70,7 @@ const moreItems = [
   { path: '/templates', label: 'Templates', icon: Layers },
   { path: '/settings', label: 'Settings', icon: Settings },
 ];
+const upgradeItem = { path: '/upgrade', label: 'Upgrade to Pro', icon: Sparkles };
 
 const tabClass = (active: boolean) =>
   cn(
@@ -82,7 +85,9 @@ export function BottomNav() {
   const { theme, setTheme } = useUiStore();
   const [moreOpen, setMoreOpen] = useState(false);
   const isDark = resolveTheme(theme) === 'dark';
-  const moreActive = moreItems.some((i) => location.pathname.startsWith(i.path));
+  const { isPro, paywallEnabled } = usePlan();
+  const items = paywallEnabled && !isPro ? [...moreItems, upgradeItem] : moreItems;
+  const moreActive = items.some((i) => location.pathname.startsWith(i.path));
 
   return (
     // Height grows by the home-indicator inset instead of squeezing the tabs.
@@ -112,7 +117,7 @@ export function BottomNav() {
 
       <Modal open={moreOpen} onClose={() => setMoreOpen(false)} title="More">
         <div className="flex flex-col gap-1">
-          {moreItems.map((item) => (
+          {items.map((item) => (
             <NavLink
               key={item.path}
               to={item.path}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Trash2, Pencil, Check, Layers } from 'lucide-react';
 import { useTemplates } from '@/hooks/useTemplates';
 import { useSettings } from '@/hooks/useSettings';
@@ -7,6 +7,8 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useTimerStore, isFreshSession } from '@/stores/timerStore';
 import { TemplateForm } from '@/components/timer/TemplateForm';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { Modal } from '@/components/ui/Modal';
+import { usePlan } from '@/hooks/usePlan';
 import { toast } from '@/components/ui/Toast';
 import { matchesTemplate, sessionLengthSeconds } from '@/lib/phases';
 import { formatDuration } from '@/lib/time';
@@ -46,7 +48,15 @@ export function TemplatesPage() {
     navigate('/timer');
   };
 
+  const { isPro, limits } = usePlan();
+  // The stock templates (fixed "default-" ids) don't count towards the free limit.
+  const customCount = templates.filter((t) => !t.id.startsWith('default-')).length;
+  const [showUpsell, setShowUpsell] = useState(false);
   const openCreate = () => {
+    if (!isPro && customCount >= limits.customTemplates) {
+      setShowUpsell(true);
+      return;
+    }
     setEditing(null);
     setShowForm(true);
   };
@@ -172,6 +182,16 @@ export function TemplatesPage() {
           }
         }}
       />
+
+      <Modal open={showUpsell} onClose={() => setShowUpsell(false)} title="More templates with Pro">
+        <p className="mb-4 text-sm text-text-sub">
+          The free plan keeps up to {limits.customTemplates} custom templates. Pro removes the
+          limit; you can also edit or delete one you no longer use.
+        </p>
+        <Link to="/upgrade" className="btn-primary w-full" onClick={() => setShowUpsell(false)}>
+          See ClockWise Pro
+        </Link>
+      </Modal>
 
       <ConfirmDialog
         open={confirmDelete !== null}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { rovingKeyDown } from '@/lib/roving';
 import {
   ChevronUp,
+  Lock,
   CloudRain,
   Coffee,
   Music2,
@@ -14,6 +15,9 @@ import {
   Wind,
 } from 'lucide-react';
 import { useSettings } from '@/hooks/useSettings';
+import { Link } from 'react-router-dom';
+import { usePlan } from '@/hooks/usePlan';
+import { ambientAllowed } from '@/lib/plan';
 import { useTimerStore } from '@/stores/timerStore';
 import { useLofiStore, LOFI_STATIONS } from '@/stores/lofiStore';
 import { playAmbient, setAmbientVolume, stopAmbient } from '@/lib/ambient';
@@ -61,6 +65,7 @@ const iconButton =
 
 export function MusicPlayer() {
   const { settings, saveSettings } = useSettings();
+  const { isPro } = usePlan();
   const timerRunning = useTimerStore((s) => s.status === 'running');
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'lofi' | 'ambient'>('lofi');
@@ -288,6 +293,20 @@ export function MusicPlayer() {
                 {AMBIENT_OPTIONS.map((opt) => {
                   const Icon = opt.icon;
                   const on = settings.ambient_sound === opt.value;
+                  if (!ambientAllowed(isPro, opt.value)) {
+                    return (
+                      <Link
+                        key={opt.value}
+                        to="/upgrade"
+                        aria-label={`${opt.label} (Pro)`}
+                        className="flex min-h-11 items-center gap-2 rounded-lg border border-dashed border-border-base px-3 text-sm font-medium text-text-sub transition-colors hover:bg-bg-secondary"
+                      >
+                        <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {opt.label}
+                        <span className="ml-auto text-xs font-semibold text-brand-text">Pro</span>
+                      </Link>
+                    );
+                  }
                   return (
                     <button
                       key={opt.value}

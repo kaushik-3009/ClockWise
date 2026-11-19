@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useId } from 'react';
 import { rovingKeyDown } from '@/lib/roving';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, Monitor, Moon, Sun } from 'lucide-react';
+import { Lock, LogOut, Monitor, Moon, Sparkles, Sun } from 'lucide-react';
 import {
   EmailAuthProvider,
   deleteUser,
@@ -28,17 +28,9 @@ import { Modal } from '@/components/ui/Modal';
 import { Switch } from '@/components/ui/Switch';
 import { cn } from '@/lib/cn';
 import type { TimerSettings } from '@/types';
-
-const PRESET_COLORS = [
-  { value: '#E8521A', name: 'Orange' },
-  { value: '#E74C3C', name: 'Red' },
-  { value: '#EC4899', name: 'Pink' },
-  { value: '#9B59B6', name: 'Purple' },
-  { value: '#3B82F6', name: 'Blue' },
-  { value: '#14B8A6', name: 'Teal' },
-  { value: '#22C55E', name: 'Green' },
-  { value: '#EAB308', name: 'Yellow' },
-];
+import { PRESET_COLORS } from '@/lib/constants';
+import { CHECKOUT_URLS, accentAllowed } from '@/lib/plan';
+import { usePlan } from '@/hooks/usePlan';
 
 function Section({
   title,
@@ -215,6 +207,7 @@ function Segmented<T extends string>({
 export function SettingsPage() {
   usePageTitle('Settings');
   const navigate = useNavigate();
+  const { isPro, source, expiresAt, paywallEnabled } = usePlan();
   const { user, logOut, resetPassword } = useAuth();
   const { settings, saveSettings } = useSettings();
   const theme = useUiStore((s) => s.theme);
@@ -431,22 +424,28 @@ export function SettingsPage() {
           <div className="flex flex-wrap gap-2">
             {PRESET_COLORS.map((color) => {
               const selected = settings.accent_color.toLowerCase() === color.value.toLowerCase();
+              const locked = !accentAllowed(isPro, color.value);
               return (
                 <button
                   key={color.value}
                   type="button"
-                  onClick={() => save({ accent_color: color.value })}
+                  onClick={() =>
+                    locked ? navigate('/upgrade') : save({ accent_color: color.value })
+                  }
                   aria-pressed={selected}
-                  aria-label={color.name}
+                  aria-label={locked ? `${color.name} (Pro)` : color.name}
+                  title={locked ? 'Pro' : undefined}
                   className="flex h-11 w-11 items-center justify-center rounded-full"
                 >
                   <span
                     className={cn(
-                      'h-8 w-8 rounded-full',
+                      'flex h-8 w-8 items-center justify-center rounded-full',
                       selected && 'ring-2 ring-text-base ring-offset-2 ring-offset-bg-card'
                     )}
                     style={{ backgroundColor: color.value }}
-                  />
+                  >
+                    {locked && <Lock className="h-3.5 w-3.5 text-white" aria-hidden="true" />}
+                  </span>
                 </button>
               );
             })}
@@ -530,6 +529,42 @@ export function SettingsPage() {
           </button>
         </div>
       </Section>
+
+      {paywallEnabled && (
+        <Section title="Plan">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-sm text-text-base">
+              <Sparkles className="h-4 w-4 text-brand-text" aria-hidden="true" />
+              {source === 'free'
+                ? 'Free plan'
+                : source === 'lifetime'
+                  ? 'Pro for life'
+                  : source === 'launch_grant'
+                    ? 'Pro, free for early users'
+                    : 'Pro'}
+              {expiresAt !== null && (
+                <span className="text-text-sub">
+                  {source === 'subscription' ? '· renews or ends ' : '· until '}
+                  {new Date(expiresAt).toLocaleDateString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })}
+                </span>
+              )}
+            </p>
+            {source === 'subscription' && CHECKOUT_URLS.manage ? (
+              <a href={CHECKOUT_URLS.manage} className="btn-secondary">
+                Manage subscription
+              </a>
+            ) : !isPro || source === 'launch_grant' ? (
+              <button type="button" className="btn-primary" onClick={() => navigate('/upgrade')}>
+                See ClockWise Pro
+              </button>
+            ) : null}
+          </div>
+        </Section>
+      )}
 
       <Section title="Account" description={user?.email ?? undefined}>
         {user && !user.emailVerified && (
