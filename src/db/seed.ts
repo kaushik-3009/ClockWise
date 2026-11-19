@@ -174,7 +174,8 @@ export async function seedNewUser(userId: string, includeDemoData = false): Prom
     ...p,
     user_id: userId,
     id: crypto.randomUUID(),
-    created_at: now - randInt(0, 90 * 24 * 60 * 60 * 1000),
+    // Before the 90 days of generated sessions, so no project predates its own work.
+    created_at: now - randInt(91, 180) * 24 * 60 * 60 * 1000,
   }));
   const projectCol = collection(db, 'users', userId, 'projects');
   projects.forEach((p) => ops.push({ ref: doc(projectCol, p.id), data: p }));

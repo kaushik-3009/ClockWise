@@ -63,12 +63,21 @@ export function InsightsPage() {
   const nav = usePeriod('month');
   const { period, previous, isCurrent, granularity } = nav;
   const { isPro } = usePlan();
-  // Free accounts see the last 30 days; older periods show the Pro upsell.
-  const locked = !isPro && !isCurrent && period.start.getTime() < freeStatsCutoff();
+  // Free accounts see the last 30 days of past periods: a period wholly
+  // older than that shows the Pro upsell, one that straddles it shows only
+  // the days inside it (and no comparison with an older period).
+  const cutoff = isPro || isCurrent ? null : freeStatsCutoff();
+  const locked = cutoff !== null && period.end.getTime() <= cutoff;
+  const clippedFrom = cutoff !== null && period.start.getTime() < cutoff ? cutoff : null;
+  const hideComparison = cutoff !== null && previous.start.getTime() < cutoff;
   // Paging back to older periods widens the loaded window to reach them.
-  const { sessions, loading } = useSessions(
+  const { sessions: allSessions, loading } = useSessions(
     undefined,
     isPro ? windowReaching(previous.start) : STATS_WINDOW_DAYS
+  );
+  const sessions = useMemo(
+    () => (cutoff === null ? allSessions : allSessions.filter((s) => s.started_at >= cutoff)),
+    [allSessions, cutoff]
   );
   const { projects } = useProjects();
 
@@ -100,7 +109,13 @@ export function InsightsPage() {
     [sessions, period]
   );
   const { daily, loading: dailyLoading } = useDailyTotals();
-  const bestMonth = useMemo(() => computeBestMonth(focusByDay(daily)), [daily]);
+  // All-time records are Pro; the free plan sees this year's (as on Streaks).
+  const bestMonth = useMemo(() => {
+    const byDay = focusByDay(daily);
+    if (isPro) return computeBestMonth(byDay);
+    const year = String(new Date().getFullYear());
+    return computeBestMonth(new Map([...byDay].filter(([key]) => key.startsWith(year))));
+  }, [daily, isPro]);
   const topProject = useMemo(
     () => projectDistribution(sessions, projects, period.start, period.end).items[0],
     [sessions, projects, period]
@@ -144,7 +159,7 @@ export function InsightsPage() {
   }
 
   // Older history (beyond the loaded window) still counts as having history.
-  if (sessions.length === 0 && daily.size === 0) {
+  if (allSessions.length === 0 && daily.size === 0) {
     return (
       <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-16 text-center">
         <h1 className="sr-only">Insights</h1>
@@ -185,6 +200,20 @@ export function InsightsPage() {
         />
       ) : (
         <>
+          {clippedFrom !== null && (
+            <p className="mb-4 rounded-md border border-border-base bg-bg-secondary px-4 py-3 text-sm text-text-sub">
+              Showing{' '}
+              {new Date(clippedFrom).toLocaleDateString(undefined, {
+                month: 'short',
+                day: 'numeric',
+              })}{' '}
+              onward. Earlier days are part of{' '}
+              <Link to="/upgrade" className="font-medium text-brand-text hover:underline">
+                Pro
+              </Link>
+              .
+            </p>
+          )}
           {!hasPeriodData ? (
             <p className="rounded-lg border border-dashed border-border-base p-8 text-center text-sm text-text-sub">
               No focus sessions in this period. Try another {granularity}.
@@ -196,10 +225,12 @@ export function InsightsPage() {
                   label="Focus time"
                   value={formatDuration(stats.focus_seconds)}
                   footnote={
-                    <DeltaBadge
-                      delta={deltaPercent(stats.focus_seconds, prevStats.focus_seconds)}
-                      comparedTo={comparedTo}
-                    />
+                    hideComparison ? undefined : (
+                      <DeltaBadge
+                        delta={deltaPercent(stats.focus_seconds, prevStats.focus_seconds)}
+                        comparedTo={comparedTo}
+                      />
+                    )
                   }
                 />
                 <KpiCard
@@ -221,7 +252,11 @@ export function InsightsPage() {
                 <KpiCard
                   label="Longest session"
                   value={longest > 0 ? formatDuration(longest) : '—'}
-                  footnote={<span className="text-text-sub">Best month: {bestMonth.name}</span>}
+                  footnote={
+                    <span className="text-text-sub">
+                      Best month{isPro ? '' : ' this year'}: {bestMonth.name}
+                    </span>
+                  }
                 />
               </div>
 

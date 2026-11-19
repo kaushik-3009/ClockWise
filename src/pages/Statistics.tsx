@@ -55,6 +55,7 @@ function buildBuckets(sessions: Session[], g: Granularity, start: Date, end: Dat
     for (const s of inRange) {
       const b = buckets[new Date(s.started_at).getHours()];
       b.focusSeconds! += s.duration_seconds;
+      if (s.continued) continue;
       b.started!++;
       if (s.completed) b.completed!++;
     }
@@ -75,6 +76,7 @@ function buildBuckets(sessions: Session[], g: Granularity, start: Date, end: Dat
     const b = buckets.get(formatDateKey(new Date(s.started_at)));
     if (!b) continue;
     b.focusSeconds! += s.duration_seconds;
+    if (s.continued) continue;
     b.started!++;
     if (s.completed) b.completed!++;
   }
@@ -95,12 +97,21 @@ export function StatisticsPage() {
   const { granularity, period, previous, isCurrent } = nav;
 
   const { isPro } = usePlan();
-  // Free accounts see the last 30 days; older periods show the Pro upsell.
-  const locked = !isPro && !isCurrent && period.start.getTime() < freeStatsCutoff();
+  // Free accounts see the last 30 days of past periods: a period wholly
+  // older than that shows the Pro upsell, one that straddles it shows only
+  // the days inside it (and no comparison with an older period).
+  const cutoff = isPro || isCurrent ? null : freeStatsCutoff();
+  const locked = cutoff !== null && period.end.getTime() <= cutoff;
+  const clippedFrom = cutoff !== null && period.start.getTime() < cutoff ? cutoff : null;
+  const hideComparison = cutoff !== null && previous.start.getTime() < cutoff;
   // Paging back to older periods widens the loaded window to reach them.
-  const { sessions, loading } = useSessions(
+  const { sessions: allSessions, loading } = useSessions(
     undefined,
     isPro ? windowReaching(previous.start) : STATS_WINDOW_DAYS
+  );
+  const sessions = useMemo(
+    () => (cutoff === null ? allSessions : allSessions.filter((s) => s.started_at >= cutoff)),
+    [allSessions, cutoff]
   );
   const { daily, loading: dailyLoading } = useDailyTotals();
   const { projects } = useProjects();
@@ -178,7 +189,7 @@ export function StatisticsPage() {
   }
 
   // Older history (beyond the loaded window) still counts as having history.
-  if (sessions.length === 0 && daily.size === 0) {
+  if (allSessions.length === 0 && daily.size === 0) {
     return (
       <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-16 text-center">
         <h1 className="sr-only">Statistics</h1>
@@ -214,6 +225,20 @@ export function StatisticsPage() {
         />
       ) : (
         <>
+          {clippedFrom !== null && (
+            <p className="mb-4 rounded-md border border-border-base bg-bg-secondary px-4 py-3 text-sm text-text-sub">
+              Showing{' '}
+              {new Date(clippedFrom).toLocaleDateString(undefined, {
+                month: 'short',
+                day: 'numeric',
+              })}{' '}
+              onward. Earlier days are part of{' '}
+              <Link to="/upgrade" className="font-medium text-brand-text hover:underline">
+                Pro
+              </Link>
+              .
+            </p>
+          )}
           {goalHours > 0 && (
             <div className="mb-6 flex items-center gap-4 rounded-lg border border-border-base bg-bg-card p-5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-alpha">
@@ -248,20 +273,24 @@ export function StatisticsPage() {
               label="Focus time"
               value={formatDuration(stats.focus_seconds)}
               footnote={
-                <DeltaBadge
-                  delta={deltaPercent(stats.focus_seconds, prevStats.focus_seconds)}
-                  comparedTo={comparedTo}
-                />
+                hideComparison ? undefined : (
+                  <DeltaBadge
+                    delta={deltaPercent(stats.focus_seconds, prevStats.focus_seconds)}
+                    comparedTo={comparedTo}
+                  />
+                )
               }
             />
             <KpiCard
               label="Focus sessions"
               value={String(stats.sessions_started)}
               footnote={
-                <DeltaBadge
-                  delta={deltaPercent(stats.sessions_started, prevStats.sessions_started)}
-                  comparedTo={comparedTo}
-                />
+                hideComparison ? undefined : (
+                  <DeltaBadge
+                    delta={deltaPercent(stats.sessions_started, prevStats.sessions_started)}
+                    comparedTo={comparedTo}
+                  />
+                )
               }
             />
             <KpiCard

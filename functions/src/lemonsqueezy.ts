@@ -27,6 +27,8 @@ export interface ProEntitlement {
   expires_at: number | null;
   /** Lemon Squeezy's customer portal, where the subscriber manages billing. */
   manage_url: string | null;
+  /** Subscriptions: whether it renews at expires_at (false once cancelled). */
+  renews: boolean | null;
 }
 
 export type Decision =
@@ -91,7 +93,13 @@ export function decide(body: unknown, opts: { lifetimeVariantIds: string[] }): D
         uid,
         ref,
         eventAt,
-        entitlement: { plan: 'pro', source: 'subscription', expires_at: until, manage_url },
+        entitlement: {
+          plan: 'pro',
+          source: 'subscription',
+          expires_at: until,
+          manage_url,
+          renews: true,
+        },
       };
     }
     if (status === 'cancelled') {
@@ -102,7 +110,13 @@ export function decide(body: unknown, opts: { lifetimeVariantIds: string[] }): D
         uid,
         ref,
         eventAt,
-        entitlement: { plan: 'pro', source: 'subscription', expires_at: until, manage_url },
+        entitlement: {
+          plan: 'pro',
+          source: 'subscription',
+          expires_at: until,
+          manage_url,
+          renews: false,
+        },
       };
     }
     if (status === 'paused' || status === 'unpaid' || status === 'expired') {
@@ -128,7 +142,13 @@ export function decide(body: unknown, opts: { lifetimeVariantIds: string[] }): D
       uid,
       ref,
       eventAt,
-      entitlement: { plan: 'pro', source: 'lifetime', expires_at: null, manage_url: null },
+      entitlement: {
+        plan: 'pro',
+        source: 'lifetime',
+        expires_at: null,
+        manage_url: null,
+        renews: null,
+      },
     };
   }
 
@@ -170,6 +190,7 @@ export function merge(
       source: current?.source ?? null,
       expires_at: null,
       manage_url: null,
+      renews: null,
       ref: decision.ref,
       event_at: decision.eventAt,
       provider: 'lemonsqueezy',

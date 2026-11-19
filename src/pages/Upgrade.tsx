@@ -60,15 +60,46 @@ export function UpgradePage() {
           ClockWise Pro
         </h1>
         <p className="text-sm text-text-sub">
-          All your history, every insight, and new Pro features as they ship, for{' '}
-          {PRICES.yearly.perMonth}.
+          {plan.isPro && (plan.source === 'subscription' || plan.source === 'lifetime')
+            ? 'Thanks for supporting ClockWise. Here’s everything your Pro plan includes.'
+            : `All your history, every insight, and new Pro features as they ship, for ${PRICES.yearly.perMonth}.`}
         </p>
       </div>
 
       <p className="mb-6 rounded-lg border border-border-base bg-bg-card px-4 py-3 text-sm text-text-base">
         <span className="font-semibold">Your plan:</span> {SOURCE_LABEL[plan.source]}
-        {plan.expiresAt !== null && plan.source !== 'paywall_off' && (
-          <> · until {formatDate(plan.expiresAt)}</>
+        {plan.expiresAt !== null && plan.source !== 'paywall_off' && plan.graceEndsAt === null && (
+          <>
+            {' '}
+            ·{' '}
+            {plan.source !== 'subscription'
+              ? 'until'
+              : plan.renews === true
+                ? 'renews'
+                : plan.renews === false
+                  ? 'ends'
+                  : 'renews or ends'}{' '}
+            {formatDate(plan.expiresAt)}
+          </>
+        )}
+        {plan.graceEndsAt !== null && (
+          <>
+            {' '}
+            · your renewal didn’t go through; Pro stays on until {formatDate(plan.graceEndsAt)}.
+            {plan.manageUrl && (
+              <>
+                {' '}
+                <a
+                  href={plan.manageUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-brand-text underline"
+                >
+                  Update payment
+                </a>
+              </>
+            )}
+          </>
         )}
       </p>
 

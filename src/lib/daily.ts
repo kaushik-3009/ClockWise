@@ -43,7 +43,7 @@ export function summarizeSessions(sessions: Session[]): Map<string, DayTotals> {
     if (!day) out.set(key, (day = emptyDay()));
     const done = s.completed ? 1 : 0;
     day.focus_seconds += s.duration_seconds;
-    day.focus_sessions += 1;
+    if (!s.continued) day.focus_sessions += 1;
     day.completed_focus += done;
     if (s.project_id) bump(day.projects, s.project_id, s.duration_seconds, done);
     if (s.task_id) bump(day.tasks, s.task_id, s.duration_seconds, done);

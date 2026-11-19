@@ -124,7 +124,7 @@ export function HistoryPage() {
         return false;
       if (typeFilter !== 'all' && s.type !== typeFilter) return false;
       if (statusFilter === 'completed' && !s.completed) return false;
-      if (statusFilter === 'unfinished' && s.completed) return false;
+      if (statusFilter === 'unfinished' && (s.completed || s.continued)) return false;
       if (dateParam && formatDateKey(new Date(s.started_at)) !== dateParam) return false;
       if (q) {
         const project = s.project_id ? projectMap.get(s.project_id) : undefined;
@@ -148,12 +148,15 @@ export function HistoryPage() {
 
   // Same definitions as Statistics: focus time counts every focus session.
   const summary = useMemo(() => {
-    const focus = filteredSessions.filter((s) => s.type === 'focus');
+    // Future-dated sessions are listed but, as in Statistics, not counted yet.
+    const now = Date.now();
+    const counted = filteredSessions.filter((s) => s.started_at <= now);
+    const focus = counted.filter((s) => s.type === 'focus');
     return {
-      focusSessions: focus.length,
+      focusSessions: focus.filter((s) => !s.continued).length,
       completedFocus: focus.filter((s) => s.completed).length,
       focusSeconds: focus.reduce((sum, s) => sum + s.duration_seconds, 0),
-      breakSeconds: filteredSessions
+      breakSeconds: counted
         .filter((s) => s.type !== 'focus')
         .reduce((sum, s) => sum + s.duration_seconds, 0),
     };
@@ -361,7 +364,7 @@ export function HistoryPage() {
           {visibleDays.map((day) => {
             const daySessions = sessionsByDay.get(day) ?? [];
             const dayFocus = daySessions
-              .filter((s) => s.type === 'focus')
+              .filter((s) => s.type === 'focus' && s.started_at <= Date.now())
               .reduce((sum, s) => sum + s.duration_seconds, 0);
             return (
               <section key={day} aria-labelledby={`day-${day}`}>

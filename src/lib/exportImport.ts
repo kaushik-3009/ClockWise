@@ -248,7 +248,9 @@ export async function importData(userId: string, raw: unknown): Promise<ImportSu
   }));
   const sessions = dedupe(data.sessions).flatMap((s): Session[] => {
     const started_at = Math.round(s.started_at);
-    if (!validTimestamp(started_at, now)) {
+    // A session that would still be running (or not started yet) is bad data.
+    const endsAt = Math.max(s.ended_at ?? 0, started_at + s.duration_seconds * 1000);
+    if (!validTimestamp(started_at, now) || endsAt > now + 60_000) {
       skipped++;
       return [];
     }

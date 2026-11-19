@@ -206,12 +206,15 @@ function Segmented<T extends string>({
   );
 }
 
+const formatPlanDate = (ms: number) =>
+  new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function SettingsPage() {
   usePageTitle('Settings');
   const navigate = useNavigate();
-  const { isPro, source, expiresAt, paywallEnabled, manageUrl } = usePlan();
+  const { isPro, source, expiresAt, graceEndsAt, paywallEnabled, manageUrl, renews } = usePlan();
   const { user, logOut, resetPassword } = useAuth();
   const { settings, saveSettings } = useSettings();
   const theme = useUiStore((s) => s.theme);
@@ -564,14 +567,17 @@ export function SettingsPage() {
                   : source === 'launch_grant'
                     ? 'Pro, free for early users'
                     : 'Pro'}
-              {expiresAt !== null && (
+              {expiresAt !== null && graceEndsAt === null && (
                 <span className="text-text-sub">
-                  {source === 'subscription' ? '· renews or ends ' : '· until '}
-                  {new Date(expiresAt).toLocaleDateString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
+                  ·{' '}
+                  {source !== 'subscription'
+                    ? 'until'
+                    : renews === true
+                      ? 'renews'
+                      : renews === false
+                        ? 'ends'
+                        : 'renews or ends'}{' '}
+                  {formatPlanDate(expiresAt)}
                 </span>
               )}
             </p>
@@ -585,6 +591,15 @@ export function SettingsPage() {
               </button>
             ) : null}
           </div>
+          {graceEndsAt !== null && (
+            <p
+              role="status"
+              className="mt-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text-base"
+            >
+              Your renewal didn’t go through. Pro stays on until {formatPlanDate(graceEndsAt)};
+              update your payment details with Manage subscription to keep it.
+            </p>
+          )}
         </Section>
       )}
 

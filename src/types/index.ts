@@ -48,6 +48,11 @@ export interface Session {
   phase_number: number;
   completed: boolean;
   note?: string;
+  /**
+   * The first part of a focus phase that was switched to another project or
+   * task midway: its time counts, but it isn't a session of its own.
+   */
+  continued?: boolean;
 }
 
 export interface TimerSettings {

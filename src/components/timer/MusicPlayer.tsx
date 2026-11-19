@@ -90,10 +90,18 @@ export function MusicPlayer() {
     useLofiStore();
 
   useEffect(() => setLocalVolume(settings.ambient_volume), [settings.ambient_volume]);
+  // A volume change still waiting to be saved is saved on unmount, not dropped.
+  const pendingVolume = useRef<number | null>(null);
+  const saveRef = useRef(saveSettings);
+  useEffect(() => {
+    saveRef.current = saveSettings;
+  }, [saveSettings]);
   useEffect(
     () => () => {
       if (saveTimer.current) window.clearTimeout(saveTimer.current);
       if (previewTimer.current) window.clearTimeout(previewTimer.current);
+      if (pendingVolume.current !== null)
+        saveRef.current({ ambient_volume: pendingVolume.current });
     },
     []
   );
@@ -126,7 +134,11 @@ export function MusicPlayer() {
     setAmbientVolume(vol);
     // Save once the user stops dragging rather than on every input event.
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => saveSettings({ ambient_volume: vol }), 500);
+    pendingVolume.current = vol;
+    saveTimer.current = window.setTimeout(() => {
+      pendingVolume.current = null;
+      saveSettings({ ambient_volume: vol });
+    }, 500);
   };
 
   const ambientLabel = AMBIENT_OPTIONS.find((o) => o.value === ambientInUse)?.label;
