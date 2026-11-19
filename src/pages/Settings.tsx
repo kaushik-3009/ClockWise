@@ -417,7 +417,7 @@ export function SettingsPage() {
         />
         <fieldset>
           <legend className="mb-2 text-sm text-text-sub">Accent colour</legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-fit grid-cols-4 gap-2 sm:grid-cols-8">
             {PRESET_COLORS.map((color) => {
               // A saved Pro colour isn't in use on the free plan: mark the one that is.
               const inUse = accentAllowed(isPro, settings.accent_color)

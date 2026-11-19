@@ -78,7 +78,7 @@ function NotFound() {
   usePageTitle('Page not found');
   const { user } = useAuth();
   return (
-    <main className="safe-top safe-bottom flex min-h-[100dvh] flex-col items-center justify-center bg-bg-primary p-8 text-center">
+    <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-bg-primary px-8 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] text-center">
       <Link to={user ? '/timer' : '/'} className="mb-10" aria-label="ClockWise home">
         <Logo size="lg" />
       </Link>

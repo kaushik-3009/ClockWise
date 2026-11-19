@@ -15,7 +15,7 @@ function LegalLayout({ title, children }: { title: string; children: React.React
   usePageTitle(title);
   return (
     <div className="min-h-[100dvh] bg-bg-primary">
-      <main className="safe-top safe-bottom mx-auto w-full max-w-[720px] px-4 py-8 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-[720px] px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-[max(3rem,env(safe-area-inset-top))] sm:pb-[max(3rem,env(safe-area-inset-bottom))]">
         <div className="mb-8 flex items-center justify-between gap-4">
           <Link to="/" aria-label="ClockWise home">
             <Logo size="sm" />

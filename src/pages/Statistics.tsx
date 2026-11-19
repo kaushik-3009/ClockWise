@@ -252,9 +252,9 @@ export function StatisticsPage() {
                 <Target className="h-5 w-5 text-brand-text" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="mb-1 flex items-center justify-between gap-2">
+                <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2">
                   <span className="text-sm font-medium text-text-base">This week’s goal</span>
-                  <span className="text-xs text-text-sub">
+                  <span className="whitespace-nowrap text-xs text-text-sub">
                     {formatDuration(weekFocus)} of {goalHours}h · {goalPct}%
                   </span>
                 </div>

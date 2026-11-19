@@ -273,7 +273,7 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="safe-bottom flex flex-col items-center gap-2 px-6 py-8 text-center text-sm text-text-sub">
+      <footer className="flex flex-col items-center gap-2 px-6 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-center text-sm text-text-sub">
         <Logo size="sm" />
         <span>
           Free plan, no ads. Pro unlocks your full history and extras. Your data is yours — export

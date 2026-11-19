@@ -196,7 +196,7 @@ export function MusicPlayer() {
             onClick={() =>
               changeStation((stationIdx - 1 + LOFI_STATIONS.length) % LOFI_STATIONS.length)
             }
-            className={cn(iconButton, 'hidden sm:flex [@media(max-height:500px)]:hidden')}
+            className={cn(iconButton, 'hidden sm:flex phone-l:hidden')}
             aria-label="Previous station"
           >
             <SkipBack className="h-4 w-4" />
@@ -213,7 +213,7 @@ export function MusicPlayer() {
           <button
             type="button"
             onClick={() => changeStation((stationIdx + 1) % LOFI_STATIONS.length)}
-            className={cn(iconButton, 'hidden sm:flex [@media(max-height:500px)]:hidden')}
+            className={cn(iconButton, 'hidden sm:flex phone-l:hidden')}
             aria-label="Next station"
           >
             <SkipForward className="h-4 w-4" />

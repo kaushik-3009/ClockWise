@@ -111,12 +111,12 @@ export function UpgradePage() {
               <th scope="col" className="px-3 py-3 sm:px-4 font-medium">
                 Feature
               </th>
-              <th scope="col" className="w-24 px-3 py-3 sm:px-4 text-center font-medium sm:w-44">
+              <th scope="col" className="w-[24%] px-2 py-3 text-center font-medium sm:w-44 sm:px-4">
                 Free
               </th>
               <th
                 scope="col"
-                className="w-24 px-3 py-3 sm:px-4 text-center font-medium text-brand-text sm:w-44"
+                className="w-[24%] px-2 py-3 text-center font-medium text-brand-text sm:w-44 sm:px-4"
               >
                 Pro
               </th>

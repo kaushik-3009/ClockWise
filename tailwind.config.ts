@@ -32,6 +32,9 @@ export default {
       screens: {
         '3xl': '1920px',
         '4xl': '2400px',
+        // Phones on their side: short AND wide enough for two columns. Height
+        // alone would also match a portrait phone with the keyboard open.
+        'phone-l': { raw: '(max-height: 500px) and (min-width: 568px)' },
       },
       colors: {
         brand: token('--color-brand'),

@@ -20,9 +20,10 @@ export function KpiCard({ label, value, footnote, compact = false, className }: 
       )}
     >
       <div className="text-sm font-semibold text-text-sub">{label}</div>
+      {/* Pushed to the bottom, so values line up across a row when a label wraps. */}
       <div
         className={cn(
-          'font-display font-black italic leading-none text-text-base',
+          'mt-auto font-display font-black italic leading-none text-text-base',
           compact ? 'text-2xl sm:text-[28px]' : 'text-3xl sm:text-[34px]'
         )}
       >

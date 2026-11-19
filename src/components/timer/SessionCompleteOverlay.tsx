@@ -52,21 +52,21 @@ export function SessionCompleteOverlay({
     >
       <div className="text-center">
         {/* Decorative; dropped on short screens to keep the stats and the CTA in view. */}
-        <div className="mb-4 flex justify-center [@media(max-height:500px)]:hidden">
+        <div className="mb-4 flex justify-center phone-l:hidden">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-alpha">
             <Trophy className="h-8 w-8 text-brand-text" aria-hidden="true" />
           </div>
         </div>
-        <p className="mb-6 text-sm text-text-sub [@media(max-height:500px)]:mb-3">{message}</p>
+        <p className="mb-6 text-sm text-text-sub phone-l:mb-3">{message}</p>
 
         <dl className="grid grid-cols-2 gap-3">
-          <div className="rounded-lg bg-bg-secondary p-4 [@media(max-height:500px)]:p-3">
+          <div className="rounded-lg bg-bg-secondary p-4 phone-l:p-3">
             <dd className="font-display text-2xl font-bold italic text-text-base">
               {formatDuration(focusSeconds)}
             </dd>
             <dt className="mt-1 text-xs text-text-sub">Focus time</dt>
           </div>
-          <div className="rounded-lg bg-bg-secondary p-4 [@media(max-height:500px)]:p-3">
+          <div className="rounded-lg bg-bg-secondary p-4 phone-l:p-3">
             <dd className="font-display text-2xl font-bold italic text-text-base">
               {phasesCompleted} of {totalPhases}
             </dd>

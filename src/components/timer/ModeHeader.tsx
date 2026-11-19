@@ -16,13 +16,13 @@ export function ModeHeader({ phaseType, className = '' }: ModeHeaderProps) {
 
   return (
     <div className={`flex flex-col items-center gap-2 ${className}`}>
-      <div className="flex max-w-full items-center gap-4 text-text-base [@media(max-height:500px)]:gap-3">
+      <div className="flex max-w-full items-center gap-4 text-text-base phone-l:gap-3">
         <span className="h-px w-8 min-w-3 shrink bg-border-strong sm:w-14" aria-hidden="true" />
         <span
           className="h-2.5 w-2.5 shrink-0 rounded-full bg-brand shadow-[0_0_0_5px_var(--color-brand-alpha)]"
           aria-hidden="true"
         />
-        <span className="-mr-[0.18em] whitespace-nowrap text-lg font-bold uppercase tracking-[0.18em] sm:text-xl 3xl:text-2xl [@media(max-height:500px)]:text-lg">
+        <span className="-mr-[0.18em] whitespace-nowrap text-lg font-bold uppercase tracking-[0.18em] sm:text-xl 3xl:text-2xl phone-l:text-lg">
           {mode.title}
         </span>
         {/* Mirrors the dot, so the title sits exactly in the centre. */}

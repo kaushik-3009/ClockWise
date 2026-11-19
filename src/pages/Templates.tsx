@@ -100,7 +100,7 @@ export function TemplatesPage() {
                   <h2 className="min-w-0 break-words pt-2 font-semibold text-text-base">
                     {template.name}
                     {active && (
-                      <span className="ml-2 rounded bg-brand-alpha px-1.5 py-0.5 align-middle text-xs font-semibold text-brand-text">
+                      <span className="ml-2 whitespace-nowrap rounded bg-brand-alpha px-1.5 py-0.5 align-middle text-xs font-semibold text-brand-text">
                         In use
                       </span>
                     )}

@@ -367,7 +367,10 @@ export function HistoryPage() {
             return (
               <section key={day} aria-labelledby={`day-${day}`}>
                 <div className="mb-3 flex items-baseline justify-between gap-3">
-                  <h2 id={`day-${day}`} className="text-sm font-semibold text-text-base">
+                  <h2
+                    id={`day-${day}`}
+                    className="text-balance text-sm font-semibold text-text-base"
+                  >
                     {dayLabel(day)}
                   </h2>
                   <span className="shrink-0 text-xs text-text-sub">
