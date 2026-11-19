@@ -83,7 +83,9 @@ export function decide(body: unknown, opts: { lifetimeVariantIds: string[] }): D
     const urls = (attrs.urls ?? {}) as Record<string, unknown>;
     const manage_url = httpsUrl(urls.customer_portal);
     if (status === 'active' || status === 'on_trial' || status === 'past_due') {
-      const until = ms(attrs.renews_at) ?? ms(attrs.ends_at);
+      // The client treats a subscription without an end date as no Pro, so
+      // fall back to a month past the event; the next renewal event moves it.
+      const until = ms(attrs.renews_at) ?? ms(attrs.ends_at) ?? eventAt + 32 * 24 * 3600 * 1000;
       return {
         kind: 'grant',
         uid,

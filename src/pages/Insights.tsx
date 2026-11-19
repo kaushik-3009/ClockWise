@@ -24,6 +24,7 @@ import {
   isFocus,
   projectDistribution,
 } from '@/lib/stats';
+import { PageFrame } from '@/components/layout/PageFrame';
 
 const DAYPARTS = [
   { id: 'morning', label: 'Morning', range: '5am–12pm', from: 5, to: 12 },
@@ -98,7 +99,7 @@ export function InsightsPage() {
     () => computeBestDay(sessions, period.start, period.end),
     [sessions, period]
   );
-  const { daily } = useDailyTotals();
+  const { daily, loading: dailyLoading } = useDailyTotals();
   const bestMonth = useMemo(() => computeBestMonth(focusByDay(daily)), [daily]);
   const topProject = useMemo(
     () => projectDistribution(sessions, projects, period.start, period.end).items[0],
@@ -134,15 +135,16 @@ export function InsightsPage() {
 
   const comparedTo = comparedToLabel(granularity, isCurrent);
 
-  if (loading) {
+  if (loading || dailyLoading) {
     return (
-      <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:p-12">
+      <PageFrame>
         <ChartSkeleton />
-      </div>
+      </PageFrame>
     );
   }
 
-  if (sessions.length === 0) {
+  // Older history (beyond the loaded window) still counts as having history.
+  if (sessions.length === 0 && daily.size === 0) {
     return (
       <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-16 text-center">
         <h1 className="sr-only">Insights</h1>
@@ -161,7 +163,7 @@ export function InsightsPage() {
   const hasPeriodData = periodFocus.length > 0;
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:p-12">
+    <PageFrame>
       <div className="mb-4">
         <h1 className="text-2xl font-semibold text-text-base">Insights</h1>
         <p className="text-sm text-text-sub">When and how you focus best.</p>
@@ -189,7 +191,7 @@ export function InsightsPage() {
             </p>
           ) : (
             <>
-              <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                 <KpiCard
                   label="Focus time"
                   value={formatDuration(stats.focus_seconds)}
@@ -253,7 +255,7 @@ export function InsightsPage() {
                 </section>
               </div>
 
-              <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-text-base">
+              <h2 className="mb-4 text-sm font-semibold uppercase tracking-[0.12em] text-text-base">
                 Suggestions
               </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -279,6 +281,6 @@ export function InsightsPage() {
           )}
         </>
       )}
-    </div>
+    </PageFrame>
   );
 }

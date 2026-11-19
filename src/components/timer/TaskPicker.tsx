@@ -74,7 +74,14 @@ export function TaskPicker({
     onClose();
   };
 
-  const handleSelectTask = (projectId: string, taskId: string) => {
+  // Tasks that don't belong to a project, filtered by the search.
+  const looseTasks = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = tasksByProject.get('none') ?? [];
+    return q ? list.filter((t) => t.name.toLowerCase().includes(q)) : list;
+  }, [search, tasksByProject]);
+
+  const handleSelectTask = (projectId: string | undefined, taskId: string) => {
     if (selectedTaskId === taskId) {
       onSelect(projectId, undefined);
     } else {
@@ -156,9 +163,11 @@ export function TaskPicker({
         )}
 
         <div className="flex flex-col gap-2">
-          {filteredProjects.length === 0 && (
+          {filteredProjects.length === 0 && looseTasks.length === 0 && (
             <p className="text-sm text-text-muted text-center py-4">
-              No projects or tasks match your search
+              {search.trim()
+                ? 'No projects or tasks match your search'
+                : 'No projects yet. Create one below to track your focus time.'}
             </p>
           )}
 
@@ -261,15 +270,15 @@ export function TaskPicker({
                           }
                         }}
                         maxLength={MAX_NAME_LENGTH}
-                        placeholder="New task name..."
+                        placeholder="New task name…"
                         aria-label="New task name"
-                        className="field h-10 flex-1"
+                        className="field flex-1"
                       />
                       <button
                         type="button"
                         disabled={!newTaskName.trim()}
                         onClick={() => handleCreateTask(project.id)}
-                        className="btn-primary h-10 min-h-0 px-3"
+                        className="btn-primary px-3"
                       >
                         Add
                       </button>
@@ -279,10 +288,10 @@ export function TaskPicker({
                           setCreatingTaskProjectId(null);
                           setNewTaskName('');
                         }}
-                        className="flex h-10 w-10 items-center justify-center text-text-muted hover:text-text-base"
+                        className="flex h-11 w-11 items-center justify-center text-text-muted hover:text-text-base"
                         aria-label="Cancel new task"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="h-4 w-4" />
                       </button>
                     </div>
                   ) : (
@@ -292,9 +301,9 @@ export function TaskPicker({
                         setCreatingTaskProjectId(project.id);
                         setNewTaskName('');
                       }}
-                      className="flex min-h-11 items-center gap-1.5 px-3 text-xs text-text-sub transition-colors hover:text-brand-text"
+                      className="flex min-h-11 items-center gap-2 px-3 text-sm text-text-sub transition-colors hover:text-brand-text"
                     >
-                      <Plus className="w-3 h-3" />
+                      <Plus className="h-4 w-4" />
                       Add task
                     </button>
                   )}
@@ -302,6 +311,43 @@ export function TaskPicker({
               </div>
             );
           })}
+
+          {looseTasks.length > 0 && (
+            <div className="flex flex-col">
+              <p className="flex min-h-11 items-center gap-2.5 px-3 text-sm font-medium text-text-sub">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-border-strong" />
+                No project
+              </p>
+              <div className="ml-5 flex flex-col border-l border-border-base pl-4">
+                {looseTasks.map((task) => {
+                  const isTaskSelected = selectedTaskId === task.id && !selectedProjectId;
+                  return (
+                    <button
+                      key={task.id}
+                      onClick={() => handleSelectTask(undefined, task.id)}
+                      className={cn(
+                        'flex min-h-11 items-center gap-2 rounded-md px-3 text-left transition-colors',
+                        isTaskSelected ? 'bg-brand-light' : 'hover:bg-bg-secondary'
+                      )}
+                    >
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-text-muted" />
+                      <span
+                        className={cn(
+                          'truncate text-sm',
+                          isTaskSelected ? 'font-medium text-brand-text' : 'text-text-sub'
+                        )}
+                      >
+                        {task.name}
+                      </span>
+                      {isTaskSelected && (
+                        <Check className="ml-auto h-3.5 w-3.5 shrink-0 text-brand-text" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Inline new project */}
@@ -324,15 +370,15 @@ export function TaskPicker({
                   }
                 }}
                 maxLength={MAX_NAME_LENGTH}
-                placeholder="New project name..."
+                placeholder="New project name…"
                 aria-label="New project name"
-                className="field h-10 flex-1"
+                className="field flex-1"
               />
               <button
                 type="button"
                 disabled={!newProjectName.trim()}
                 onClick={handleCreateProject}
-                className="btn-primary h-10 min-h-0 px-3"
+                className="btn-primary px-3"
               >
                 Create
               </button>
@@ -342,7 +388,7 @@ export function TaskPicker({
                   setShowNewProject(false);
                   setNewProjectName('');
                 }}
-                className="flex h-10 w-10 items-center justify-center text-text-muted hover:text-text-base"
+                className="flex h-11 w-11 items-center justify-center text-text-muted hover:text-text-base"
                 aria-label="Cancel new project"
               >
                 <X className="w-4 h-4" />

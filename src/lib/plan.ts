@@ -75,12 +75,14 @@ export function parseEntitlement(data: unknown): Entitlement | null {
   if (typeof data !== 'object' || data === null) return null;
   const d = data as Record<string, unknown>;
   if (d.plan !== 'pro') return null;
-  const source =
-    d.source === 'subscription' || d.source === 'lifetime' || d.source === 'grant'
-      ? d.source
-      : 'subscription';
-  const expires =
+  // Fail closed: anything malformed means no Pro rather than Pro forever.
+  if (d.source !== 'subscription' && d.source !== 'lifetime' && d.source !== 'grant') return null;
+  const source = d.source;
+  let expires =
     typeof d.expires_at === 'number' && Number.isFinite(d.expires_at) ? d.expires_at : null;
+  // Accept a time in seconds too (a hand-written grant), not just milliseconds.
+  if (expires !== null && expires < 1e12) expires *= 1000;
+  if (source !== 'lifetime' && expires === null) return null;
   const manage =
     typeof d.manage_url === 'string' && d.manage_url.startsWith('https://') ? d.manage_url : null;
   return {

@@ -48,6 +48,18 @@ describe('resolvePlan', () => {
     expect(resolvePlan({ ...base, now: NOW + 3 * DAY }).isPro).toBe(false);
   });
 
+  it('fails closed on a malformed entitlement', () => {
+    expect(parseEntitlement({ plan: 'pro', source: 'subscription' })).toBeNull();
+    expect(parseEntitlement({ plan: 'pro', source: 'grant', expires_at: 'soon' })).toBeNull();
+    expect(parseEntitlement({ plan: 'pro', source: 'gift', expires_at: NOW })).toBeNull();
+    expect(parseEntitlement({ plan: 'pro', expires_at: NOW })).toBeNull();
+  });
+
+  it('reads an expiry given in seconds', () => {
+    const e = parseEntitlement({ plan: 'pro', source: 'grant', expires_at: NOW / 1000 });
+    expect(e?.expires_at).toBe(NOW);
+  });
+
   it('keeps lifetime Pro forever', () => {
     const entitlement = parseEntitlement({ plan: 'pro', source: 'lifetime', expires_at: 5 });
     const p = resolvePlan({
@@ -64,18 +76,18 @@ describe('parseEntitlement', () => {
   it('ignores anything that is not a Pro record', () => {
     expect(parseEntitlement(undefined)).toBeNull();
     expect(parseEntitlement({ plan: 'free' })).toBeNull();
-    expect(parseEntitlement({ plan: 'pro', source: 'weird', expires_at: 'soon' })).toEqual({
-      plan: 'pro',
-      source: 'subscription',
-      expires_at: null,
-      manage_url: null,
-    });
+    expect(parseEntitlement({ plan: 'pro', source: 'weird', expires_at: 'soon' })).toBeNull();
     expect(
-      parseEntitlement({ plan: 'pro', manage_url: 'https://store.example/billing' })?.manage_url
+      parseEntitlement({
+        plan: 'pro',
+        source: 'lifetime',
+        manage_url: 'https://store.example/billing',
+      })?.manage_url
     ).toBe('https://store.example/billing');
-    expect(parseEntitlement({ plan: 'pro', manage_url: 'javascript:alert(1)' })?.manage_url).toBe(
-      null
-    );
+    expect(
+      parseEntitlement({ plan: 'pro', source: 'lifetime', manage_url: 'javascript:alert(1)' })
+        ?.manage_url
+    ).toBe(null);
   });
 });
 

@@ -27,6 +27,8 @@ import {
 } from '@/lib/stats';
 import { formatDateKey, formatDuration } from '@/lib/time';
 import type { Session } from '@/types';
+import { useDailyTotals } from '@/hooks/useDailyTotals';
+import { PageFrame } from '@/components/layout/PageFrame';
 
 interface Bucket {
   day: string;
@@ -100,6 +102,7 @@ export function StatisticsPage() {
     undefined,
     isPro ? windowReaching(previous.start) : STATS_WINDOW_DAYS
   );
+  const { daily, loading: dailyLoading } = useDailyTotals();
   const { projects } = useProjects();
   const { settings } = useSettings();
 
@@ -160,21 +163,22 @@ export function StatisticsPage() {
   const avgSession =
     stats.sessions_started > 0 ? Math.round(stats.focus_seconds / stats.sessions_started) : 0;
 
-  if (loading) {
+  if (loading || dailyLoading) {
     return (
-      <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:p-12">
+      <PageFrame>
         <h1 className="sr-only">Statistics</h1>
-        <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <StatCardSkeleton key={i} />
           ))}
         </div>
         <ChartSkeleton />
-      </div>
+      </PageFrame>
     );
   }
 
-  if (sessions.length === 0) {
+  // Older history (beyond the loaded window) still counts as having history.
+  if (sessions.length === 0 && daily.size === 0) {
     return (
       <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-16 text-center">
         <h1 className="sr-only">Statistics</h1>
@@ -191,7 +195,7 @@ export function StatisticsPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:p-12">
+    <PageFrame>
       <h1 className="mb-4 text-2xl font-semibold text-text-base">Statistics</h1>
       <PeriodHeader
         label={nav.label}
@@ -211,7 +215,7 @@ export function StatisticsPage() {
       ) : (
         <>
           {goalHours > 0 && (
-            <div className="mb-6 flex items-center gap-4 rounded-lg border border-border-base bg-bg-card p-4">
+            <div className="mb-6 flex items-center gap-4 rounded-lg border border-border-base bg-bg-card p-5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-alpha">
                 <Target className="h-5 w-5 text-brand-text" aria-hidden="true" />
               </div>
@@ -239,7 +243,7 @@ export function StatisticsPage() {
             </div>
           )}
 
-          <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <KpiCard
               label="Focus time"
               value={formatDuration(stats.focus_seconds)}
@@ -280,7 +284,7 @@ export function StatisticsPage() {
             />
           </div>
 
-          <div className="mb-4 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1.85fr_1fr]">
+          <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
             <FocusTimeChart
               data={buckets}
               highlightDay={highlight}
@@ -292,7 +296,7 @@ export function StatisticsPage() {
             />
           </div>
 
-          <div className="mb-4 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1.85fr_1fr]">
+          <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
             <SessionsChart
               data={buckets}
               highlightDay={highlight}
@@ -308,6 +312,6 @@ export function StatisticsPage() {
           <TrendChart data={trendData} />
         </>
       )}
-    </div>
+    </PageFrame>
   );
 }

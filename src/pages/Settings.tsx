@@ -30,7 +30,9 @@ import { cn } from '@/lib/cn';
 import type { TimerSettings } from '@/types';
 import { PRESET_COLORS } from '@/lib/constants';
 import { accentAllowed } from '@/lib/plan';
+import { DEFAULT_SETTINGS } from '@/db/queries/settings';
 import { usePlan } from '@/hooks/usePlan';
+import { PageFrame } from '@/components/layout/PageFrame';
 
 function Section({
   title,
@@ -42,8 +44,8 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-lg border border-border-base bg-bg-card p-5 sm:p-6">
-      <h2 className="text-base font-semibold text-text-base">{title}</h2>
+    <section className="rounded-lg border border-border-base bg-bg-card p-5">
+      <h2 className="text-md font-semibold text-text-base">{title}</h2>
       {description && <p className="mt-0.5 text-sm text-text-sub">{description}</p>}
       <div className="mt-4 flex flex-col gap-4">{children}</div>
     </section>
@@ -204,6 +206,8 @@ function Segmented<T extends string>({
   );
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 export function SettingsPage() {
   usePageTitle('Settings');
   const navigate = useNavigate();
@@ -253,6 +257,10 @@ export function SettingsPage() {
 
   const runImport = async (file: File) => {
     if (!user) return;
+    if (!navigator.onLine) {
+      toast.error('You’re offline. Connect to the internet to import.');
+      return;
+    }
     if (file.size > MAX_IMPORT_BYTES) {
       toast.error('That file is too large to be a ClockWise export.');
       return;
@@ -261,9 +269,11 @@ export function SettingsPage() {
     try {
       const raw = JSON.parse(await file.text());
       const summary = await importData(user.uid, raw);
-      const skipped = summary.skipped ? ` (${summary.skipped} invalid records skipped)` : '';
+      const skipped = summary.skipped
+        ? ` (${plural(summary.skipped, 'invalid record')} skipped)`
+        : '';
       toast.success(
-        `Imported ${summary.projects} projects, ${summary.tasks} tasks and ${summary.sessions} sessions${skipped}.`
+        `Imported ${plural(summary.projects, 'project')}, ${plural(summary.tasks, 'task')} and ${plural(summary.sessions, 'session')}${skipped}.`
       );
     } catch (err) {
       toast.error(
@@ -284,6 +294,10 @@ export function SettingsPage() {
 
   const runDanger = async () => {
     if (!user || !danger) return;
+    if (!navigator.onLine) {
+      toast.error('You’re offline. Connect to the internet and try again.');
+      return;
+    }
     setBusy(danger);
     try {
       if (danger === 'clear') {
@@ -323,7 +337,7 @@ export function SettingsPage() {
     (danger !== 'delete' || password.length > 0);
 
   return (
-    <div className="mx-auto flex max-w-[720px] flex-col gap-5 px-4 py-6 sm:px-6 lg:py-10">
+    <PageFrame width="narrow" className="flex flex-col gap-5">
       <h1 className="text-2xl font-semibold text-text-base">Settings</h1>
 
       <Section
@@ -423,7 +437,11 @@ export function SettingsPage() {
           <legend className="mb-2 text-sm text-text-sub">Accent colour</legend>
           <div className="flex flex-wrap gap-2">
             {PRESET_COLORS.map((color) => {
-              const selected = settings.accent_color.toLowerCase() === color.value.toLowerCase();
+              // A saved Pro colour isn't in use on the free plan: mark the one that is.
+              const inUse = accentAllowed(isPro, settings.accent_color)
+                ? settings.accent_color
+                : DEFAULT_SETTINGS.accent_color;
+              const selected = inUse.toLowerCase() === color.value.toLowerCase();
               const locked = !accentAllowed(isPro, color.value);
               return (
                 <button
@@ -444,7 +462,11 @@ export function SettingsPage() {
                     )}
                     style={{ backgroundColor: color.value }}
                   >
-                    {locked && <Lock className="h-3.5 w-3.5 text-white" aria-hidden="true" />}
+                    {locked && (
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[rgba(0,0,0,0.5)]">
+                        <Lock className="h-3 w-3 text-white" aria-hidden="true" />
+                      </span>
+                    )}
                   </span>
                 </button>
               );
@@ -634,7 +656,13 @@ export function SettingsPage() {
         >
           <p className="text-sm text-text-sub">
             {danger === 'delete'
-              ? 'This permanently deletes your account and every project, task and session. It cannot be undone.'
+              ? `This permanently deletes your account and every project, task and session. It cannot be undone.${
+                  source === 'subscription'
+                    ? ' It doesn’t cancel your Pro subscription: cancel it first with Manage subscription.'
+                    : source === 'lifetime'
+                      ? ' Your lifetime Pro purchase is tied to this account and will be lost.'
+                      : ''
+                }`
               : danger === 'clear'
                 ? 'This permanently deletes all projects, tasks, sessions and settings. Your templates are kept.'
                 : 'This replaces everything in your account with 90 days of sample data. Your current data will be deleted.'}{' '}
@@ -676,6 +704,6 @@ export function SettingsPage() {
           </div>
         </form>
       </Modal>
-    </div>
+    </PageFrame>
   );
 }
