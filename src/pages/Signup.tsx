@@ -48,7 +48,7 @@ export function SignupPage() {
   return (
     <AuthCard
       title="Create your account"
-      subtitle="Free, no ads. Your sessions sync across your devices."
+      subtitle="Free to use, no ads. Your sessions sync across your devices."
       footer={
         <>
           Already have an account?{' '}

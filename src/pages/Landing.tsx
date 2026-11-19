@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { Layers, Clock, BarChart3, Music2, RefreshCw, LayoutGrid } from 'lucide-react';
+import { Layers, Clock, BarChart3, Music2, RefreshCw, LayoutGrid, Check } from 'lucide-react';
 import { LegalLinks } from '@/pages/Legal';
 import { Logo } from '@/components/brand/Logo';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { FREE_LIMITS, PAYWALL_ENABLED, PRICES } from '@/lib/plan';
 
 const HEAT_SHADES = [
   'var(--bg-tertiary)',
@@ -44,7 +45,8 @@ const cta =
   'inline-flex min-h-12 items-center gap-2 rounded-md bg-brand-solid px-7 text-md font-semibold text-white transition hover:brightness-90';
 
 export function LandingPage() {
-  usePageTitle('');
+  // Keeps a descriptive tab title (and the one crawlers that run JS see).
+  usePageTitle('Pomodoro timer with project tracking');
   return (
     <div className="min-h-[100dvh] bg-bg-primary text-text-base">
       <header className="safe-top safe-x fixed left-0 right-0 top-0 z-50 bg-bg-primary/85 backdrop-blur-md">
@@ -64,6 +66,12 @@ export function LandingPage() {
               className="hidden min-h-11 items-center text-sm font-medium text-text-sub transition-colors hover:text-text-base sm:flex"
             >
               Analytics
+            </a>
+            <a
+              href="#pricing"
+              className="hidden min-h-11 items-center text-sm font-medium text-text-sub transition-colors hover:text-text-base sm:flex"
+            >
+              Pricing
             </a>
             <Link
               to="/login"
@@ -86,7 +94,7 @@ export function LandingPage() {
         <section className="flex flex-col items-center justify-center px-6 pb-16 pt-[calc(7rem+env(safe-area-inset-top))] text-center">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-border-base text-xs font-semibold text-text-sub mb-8">
             <span className="w-2 h-2 rounded-full bg-brand" />
-            Free &middot; No ads &middot; Works offline
+            Free to use &middot; No ads &middot; Works offline
           </div>
 
           <h1 className="font-display font-black italic text-[clamp(64px,12vw,140px)] leading-[0.9] tracking-tight mb-6">
@@ -96,8 +104,9 @@ export function LandingPage() {
           </h1>
 
           <p className="mb-10 max-w-md text-md leading-relaxed text-text-sub">
-            A calm Pomodoro timer that logs every session to your projects, so you can see where
-            your time really goes. Install it on your phone and it works like a native app.
+            A calm Pomodoro timer with project tracking: every focus session is logged to your
+            projects, so you can see where your time really goes. It works offline and installs on
+            your phone like a native app.
           </p>
 
           <div className="flex flex-wrap gap-3 justify-center mb-16">
@@ -130,13 +139,16 @@ export function LandingPage() {
         </section>
 
         {/* Features */}
-        <section id="features" className="pt-20 pb-24 px-6">
+        <section id="features" aria-labelledby="features-title" className="pt-20 pb-24 px-6">
           <div className="max-w-6xl mx-auto">
             <div className="text-center mb-12">
-              <h2 className="font-display font-bold text-[clamp(32px,5vw,48px)] leading-tight tracking-tight mb-4">
+              <h2
+                id="features-title"
+                className="font-display font-bold text-[clamp(32px,5vw,48px)] leading-tight tracking-tight mb-4"
+              >
                 Everything you need.
                 <br />
-                Nothing you don&apos;t.
+                Nothing you don’t.
               </h2>
               <p className="max-w-lg mx-auto text-md text-text-sub">
                 Built for people who want to focus, not manage software.
@@ -158,17 +170,17 @@ export function LandingPage() {
                 {
                   icon: <Layers className="w-5 h-5" />,
                   title: 'Templates',
-                  desc: 'Switch between Classic Pomodoro, Deep Work, Quick Sprint or your own setups in one tap.',
+                  desc: `Switch between Classic Pomodoro, Deep Work, Quick Sprint or your own setups in one tap. Up to ${FREE_LIMITS.customTemplates} of your own on Free, unlimited with Pro.`,
                 },
                 {
                   icon: <Music2 className="w-5 h-5" />,
                   title: 'Sound to focus by',
-                  desc: 'Lofi radio stations plus rain, café murmur, white and brown noise generated right in your browser.',
+                  desc: 'Lofi radio stations plus rain and white noise generated right in your browser. Café murmur and brown noise come with Pro.',
                 },
                 {
                   icon: <BarChart3 className="w-5 h-5" />,
                   title: 'Honest analytics',
-                  desc: 'Heatmaps, trends, streaks and a weekly goal — with like-for-like comparisons, so a Tuesday never looks like a bad week.',
+                  desc: `Heatmaps, trends, streaks and a weekly goal — with like-for-like comparisons, so a Tuesday never looks like a bad week. Free shows the last ${FREE_LIMITS.statsDays} days; Pro keeps your whole history.`,
                 },
                 {
                   icon: <RefreshCw className="w-5 h-5" />,
@@ -192,10 +204,13 @@ export function LandingPage() {
         </section>
 
         {/* Stats preview */}
-        <section id="stats" className="py-24 px-6 bg-bg-secondary">
+        <section id="stats" aria-labelledby="stats-title" className="py-24 px-6 bg-bg-secondary">
           <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-20 items-center">
             <div>
-              <h2 className="font-display font-bold text-[clamp(28px,4vw,40px)] leading-tight tracking-tight mb-4">
+              <h2
+                id="stats-title"
+                className="font-display font-bold text-[clamp(28px,4vw,40px)] leading-tight tracking-tight mb-4"
+              >
                 See where your
                 <br />
                 time actually goes.
@@ -239,9 +254,14 @@ export function LandingPage() {
           </div>
         </section>
 
+        <PricingSection />
+
         {/* CTA */}
-        <section className="py-24 px-6 text-center">
-          <h2 className="font-display font-black italic text-[clamp(40px,8vw,80px)] leading-[0.95] tracking-tight mb-6">
+        <section aria-labelledby="cta-title" className="py-24 px-6 text-center">
+          <h2
+            id="cta-title"
+            className="font-display font-black italic text-[clamp(40px,8vw,80px)] leading-[0.95] tracking-tight mb-6"
+          >
             Stop planning.
             <br />
             <span className="text-brand">Start doing.</span>
@@ -257,9 +277,118 @@ export function LandingPage() {
 
       <footer className="safe-bottom flex flex-col items-center gap-2 px-6 py-8 text-center text-sm text-text-sub">
         <Logo size="sm" />
-        <span>Free and ad-free. Your data is yours — export it any time.</span>
+        <span>
+          Free plan, no ads. Pro unlocks your full history and extras. Your data is yours — export
+          it any time.
+        </span>
         <LegalLinks />
       </footer>
     </div>
+  );
+}
+
+const FREE_FEATURES = [
+  'Timer, projects and tasks',
+  'Sync across devices, works offline',
+  'Export your data (JSON, CSV)',
+  `Statistics and Insights for the last ${FREE_LIMITS.statsDays} days`,
+  'Streaks and activity heatmap for this year',
+  `Up to ${FREE_LIMITS.customTemplates} custom timer templates`,
+  `${FREE_LIMITS.ambientSounds.length} ambient sounds, ${FREE_LIMITS.accentColors} accent colours`,
+];
+
+const PRO_FEATURES = [
+  'Everything in Free',
+  'Statistics and Insights for all time',
+  'Streaks and heatmap across your whole history',
+  'Unlimited custom timer templates',
+  'All ambient sounds and accent colours',
+];
+
+function PlanCard({
+  name,
+  price,
+  note,
+  features,
+  pro,
+}: {
+  name: string;
+  price: string;
+  note: string;
+  features: string[];
+  pro?: boolean;
+}) {
+  return (
+    <div
+      className={
+        pro
+          ? 'flex flex-col rounded-lg border-2 border-brand bg-bg-card p-6 sm:p-8'
+          : 'flex flex-col rounded-lg border border-border-base bg-bg-card p-6 sm:p-8'
+      }
+    >
+      <h3 className={pro ? 'text-md font-semibold text-brand-text' : 'text-md font-semibold'}>
+        {name}
+      </h3>
+      <p className="mt-2 font-display text-4xl font-bold italic leading-none">{price}</p>
+      <p className="mt-2 text-sm text-text-sub">{note}</p>
+      <ul className="mt-6 flex flex-col gap-3 text-sm">
+        {features.map((f) => (
+          <li key={f} className="flex items-start gap-2.5">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-text" aria-hidden="true" />
+            <span>{f}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function PricingSection() {
+  return (
+    <section id="pricing" aria-labelledby="pricing-title" className="px-6 pt-24">
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-12 text-center">
+          <h2
+            id="pricing-title"
+            className="mb-4 font-display text-[clamp(32px,5vw,48px)] font-bold leading-tight tracking-tight"
+          >
+            Free to use. Pro if you want more.
+          </h2>
+          <p className="mx-auto max-w-lg text-md text-text-sub">
+            The timer, projects and tracking are free, with no ads. Pro keeps your whole history and
+            adds extras.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <PlanCard name="Free" price="$0" note="Free forever." features={FREE_FEATURES} />
+          <PlanCard
+            name="Pro"
+            price={PRICES.yearly.label}
+            note={`Cancel any time, or pay ${PRICES.lifetime.label} for life.`}
+            features={PRO_FEATURES}
+            pro
+          />
+        </div>
+
+        {!PAYWALL_ENABLED && (
+          <p className="mt-6 text-center text-sm font-semibold text-text-base">
+            Pro isn’t on sale yet. Until it is, every account gets all of Pro for free.
+          </p>
+        )}
+        <p className="mt-3 text-center text-xs text-text-sub">
+          Prices in USD; sales tax or VAT may be added at checkout. Nothing is deleted if Pro ends.{' '}
+          <Link to="/refunds" className="underline">
+            14-day refunds
+          </Link>
+        </p>
+
+        <div className="mt-8 flex justify-center">
+          <Link to="/signup" className={cta}>
+            Create a free account <span aria-hidden="true">&rarr;</span>
+          </Link>
+        </div>
+      </div>
+    </section>
   );
 }
