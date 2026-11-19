@@ -48,7 +48,7 @@ export function SignupPage() {
   return (
     <AuthCard
       title="Create your account"
-      subtitle="Free, no ads. Your sessions sync across your devices."
+      subtitle="Free to use, no ads. Your sessions sync across your devices."
       footer={
         <>
           Already have an account?{' '}
@@ -89,7 +89,7 @@ export function SignupPage() {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-pressed={showPassword}
-              className="-my-3 min-h-11 min-w-11 text-sm font-medium text-brand-text hover:underline"
+              className="-my-3 min-h-11 min-w-11 text-right text-sm font-medium text-brand-text hover:underline"
             >
               {showPassword ? 'Hide' : 'Show'}
             </button>

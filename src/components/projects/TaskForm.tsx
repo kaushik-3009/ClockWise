@@ -153,7 +153,7 @@ export function TaskForm({
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${ids}-est`} className="text-sm text-text-sub">
-            Estimated pomodoros <span className="text-text-muted">(optional)</span>
+            Estimated focus sessions <span className="text-text-muted">(optional)</span>
           </label>
           <input
             id={`${ids}-est`}

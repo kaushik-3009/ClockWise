@@ -22,10 +22,11 @@ import { groupSessionsByDay } from '@/lib/stats';
 import { PROJECT_COLORS } from '@/lib/constants';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { SessionEditModal } from '@/components/ui/SessionEditModal';
-import { TaskRowSkeleton } from '@/components/ui/Skeleton';
+import { Skeleton, TaskRowSkeleton } from '@/components/ui/Skeleton';
 import { toast } from '@/components/ui/Toast';
 import { cn } from '@/lib/cn';
 import type { Session, PhaseType } from '@/types';
+import { KpiCard } from '@/components/stats/StatCard';
 import { PageFrame } from '@/components/layout/PageFrame';
 
 const TYPE_LABEL: Record<PhaseType, string> = {
@@ -124,7 +125,7 @@ export function HistoryPage() {
         return false;
       if (typeFilter !== 'all' && s.type !== typeFilter) return false;
       if (statusFilter === 'completed' && !s.completed) return false;
-      if (statusFilter === 'unfinished' && s.completed) return false;
+      if (statusFilter === 'unfinished' && (s.completed || s.continued)) return false;
       if (dateParam && formatDateKey(new Date(s.started_at)) !== dateParam) return false;
       if (q) {
         const project = s.project_id ? projectMap.get(s.project_id) : undefined;
@@ -148,12 +149,15 @@ export function HistoryPage() {
 
   // Same definitions as Statistics: focus time counts every focus session.
   const summary = useMemo(() => {
-    const focus = filteredSessions.filter((s) => s.type === 'focus');
+    // Future-dated sessions are listed but, as in Statistics, not counted yet.
+    const now = Date.now();
+    const counted = filteredSessions.filter((s) => s.started_at <= now);
+    const focus = counted.filter((s) => s.type === 'focus');
     return {
-      focusSessions: focus.length,
+      focusSessions: focus.filter((s) => !s.continued).length,
       completedFocus: focus.filter((s) => s.completed).length,
       focusSeconds: focus.reduce((sum, s) => sum + s.duration_seconds, 0),
-      breakSeconds: filteredSessions
+      breakSeconds: counted
         .filter((s) => s.type !== 'focus')
         .reduce((sum, s) => sum + s.duration_seconds, 0),
     };
@@ -308,7 +312,7 @@ export function HistoryPage() {
       )}
 
       {filteredSessions.length > 0 && (
-        <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
             ['Focus time', formatDuration(summary.focusSeconds)],
             ['Focus sessions', String(summary.focusSessions)],
@@ -320,16 +324,19 @@ export function HistoryPage() {
             ],
             ['Break time', formatDuration(summary.breakSeconds)],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-md border border-border-base bg-bg-card p-3">
-              <dt className="mb-1 text-xs text-text-sub">{label}</dt>
-              <dd className="text-lg font-semibold text-text-base">{value}</dd>
-            </div>
+            <KpiCard key={label} label={label} value={value} compact />
           ))}
-        </dl>
+        </div>
       )}
 
       {loading ? (
         <div className="flex flex-col gap-2">
+          {/* The summary tiles appear above the list once loaded. */}
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-[95px] rounded-lg" />
+            ))}
+          </div>
           {[0, 1, 2, 3].map((i) => (
             <TaskRowSkeleton key={i} />
           ))}
@@ -361,12 +368,15 @@ export function HistoryPage() {
           {visibleDays.map((day) => {
             const daySessions = sessionsByDay.get(day) ?? [];
             const dayFocus = daySessions
-              .filter((s) => s.type === 'focus')
+              .filter((s) => s.type === 'focus' && s.started_at <= Date.now())
               .reduce((sum, s) => sum + s.duration_seconds, 0);
             return (
               <section key={day} aria-labelledby={`day-${day}`}>
                 <div className="mb-3 flex items-baseline justify-between gap-3">
-                  <h2 id={`day-${day}`} className="text-sm font-semibold text-text-base">
+                  <h2
+                    id={`day-${day}`}
+                    className="text-balance text-sm font-semibold text-text-base"
+                  >
                     {dayLabel(day)}
                   </h2>
                   <span className="shrink-0 text-xs text-text-sub">
@@ -402,7 +412,7 @@ export function HistoryPage() {
                             style={{ backgroundColor: color }}
                           />
                           <div className="flex min-w-0 flex-1 flex-col py-1">
-                            <span className="truncate text-sm font-medium text-text-base">
+                            <span className="line-clamp-2 text-sm font-medium text-text-base [overflow-wrap:anywhere]">
                               {title}
                             </span>
                             <span className="truncate text-xs text-text-sub">
@@ -526,7 +536,7 @@ export function HistoryPage() {
             editSession(editingSession.id, draft);
           } else {
             addSession({ ...draft, phase_number: 1 });
-            toast.success('Session logged.');
+            toast.success('Time logged.');
           }
         }}
       />

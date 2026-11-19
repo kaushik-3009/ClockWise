@@ -46,6 +46,8 @@ describe('resolvePlan', () => {
     const base = { paywallEnabled: true, entitlement, accountCreatedAt: NOW, launchDate: LAUNCH };
     expect(resolvePlan({ ...base, now: NOW }).source).toBe('subscription');
     expect(resolvePlan({ ...base, now: NOW + 3 * DAY }).isPro).toBe(false);
+    expect(resolvePlan({ ...base, now: NOW }).graceEndsAt).toBe(NOW + 2 * DAY);
+    expect(resolvePlan({ ...base, now: NOW - 2 * DAY }).graceEndsAt).toBeNull();
   });
 
   it('fails closed on a malformed entitlement', () => {

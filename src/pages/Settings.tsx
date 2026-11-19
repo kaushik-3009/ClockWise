@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, useId } from 'react';
-import { rovingKeyDown } from '@/lib/roving';
 import { useNavigate } from 'react-router-dom';
 import { Lock, LogOut, Monitor, Moon, Sparkles, Sun } from 'lucide-react';
 import {
@@ -12,7 +11,7 @@ import { useSettings } from '@/hooks/useSettings';
 import { useAuth } from '@/lib/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useUiStore, type ThemePreference } from '@/stores/uiStore';
-import { clearUserData, deleteAllUserData, seedUserDemoData } from '@/db/seed';
+import { clearUserData, deleteAllUserData, demoSeedSettled, seedUserDemoData } from '@/db/seed';
 import {
   exportData,
   downloadExport,
@@ -22,7 +21,7 @@ import {
 } from '@/lib/exportImport';
 import { notificationsSupported, requestNotificationPermission } from '@/lib/notifications';
 import { buildPhaseSequence } from '@/lib/phases';
-import { formatDuration } from '@/lib/time';
+import { formatDate, formatDuration } from '@/lib/time';
 import { toast } from '@/components/ui/Toast';
 import { Modal } from '@/components/ui/Modal';
 import { Switch } from '@/components/ui/Switch';
@@ -33,6 +32,8 @@ import { accentAllowed } from '@/lib/plan';
 import { DEFAULT_SETTINGS } from '@/db/queries/settings';
 import { usePlan } from '@/hooks/usePlan';
 import { PageFrame } from '@/components/layout/PageFrame';
+import { PLAN_LABEL, planEndLabel } from '@/lib/planLabel';
+import { Segmented, type SegmentedOption } from '@/components/ui/Segmented';
 
 function Section({
   title,
@@ -155,7 +156,7 @@ function ToggleRow({
   );
 }
 
-function Segmented<T extends string>({
+function SegmentedField<T extends string>({
   label,
   value,
   options,
@@ -163,7 +164,7 @@ function Segmented<T extends string>({
 }: {
   label: string;
   value: T;
-  options: { value: T; label: string; icon?: typeof Sun }[];
+  options: SegmentedOption<T>[];
   onChange: (value: T) => void;
 }) {
   const labelId = useId();
@@ -172,36 +173,13 @@ function Segmented<T extends string>({
       <span className="text-sm text-text-sub" id={labelId}>
         {label}
       </span>
-      <div
-        role="radiogroup"
+      <Segmented
         aria-labelledby={labelId}
-        className="flex overflow-hidden rounded-md border border-border-input"
-      >
-        {options.map((opt) => {
-          const Icon = opt.icon;
-          const selected = value === opt.value;
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              tabIndex={selected ? 0 : -1}
-              onKeyDown={rovingKeyDown}
-              onClick={() => onChange(opt.value)}
-              className={cn(
-                'flex min-h-11 flex-1 items-center justify-center gap-1.5 px-2 text-sm font-medium transition-colors',
-                selected
-                  ? 'bg-brand-solid text-white'
-                  : 'text-text-sub hover:bg-bg-secondary hover:text-text-base'
-              )}
-            >
-              {Icon && <Icon className="h-4 w-4" aria-hidden="true" />}
-              {opt.label}
-            </button>
-          );
-        })}
-      </div>
+        value={value}
+        options={options}
+        onChange={onChange}
+        fill
+      />
     </div>
   );
 }
@@ -211,7 +189,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export function SettingsPage() {
   usePageTitle('Settings');
   const navigate = useNavigate();
-  const { isPro, source, expiresAt, paywallEnabled, manageUrl } = usePlan();
+  const { isPro, source, expiresAt, graceEndsAt, paywallEnabled, manageUrl, renews } = usePlan();
+  const planEnd = planEndLabel({ source, expiresAt, graceEndsAt, renews });
   const { user, logOut, resetPassword } = useAuth();
   const { settings, saveSettings } = useSettings();
   const theme = useUiStore((s) => s.theme);
@@ -279,7 +258,9 @@ export function SettingsPage() {
       toast.error(
         err instanceof SyntaxError
           ? 'That file isn’t valid JSON.'
-          : `Import failed: ${err instanceof Error ? err.message : String(err)}`
+          : err instanceof Error && err.message.startsWith('Unsupported export version')
+            ? 'That export is from a version of ClockWise this app can’t read.'
+            : 'That file couldn’t be imported. Make sure it’s a ClockWise export.'
       );
     } finally {
       setBusy(null);
@@ -300,6 +281,8 @@ export function SettingsPage() {
     }
     setBusy(danger);
     try {
+      // Demo data still being written after sign-up would land after the wipe.
+      await demoSeedSettled();
       if (danger === 'clear') {
         await clearUserData(user.uid);
         toast.success('All your data was deleted.');
@@ -342,9 +325,10 @@ export function SettingsPage() {
 
       <Section
         title="Timer"
-        description={`One session: ${focusCount} focus phases, about ${formatDuration(planSeconds)} in total. Changes apply from the next session.`}
+        description={`One round: ${plan.length} ${plan.length === 1 ? 'phase' : 'phases'} — ${focusCount} focus ${focusCount === 1 ? 'session' : 'sessions'} and their breaks — about ${formatDuration(planSeconds)} in total. Changes apply from the next round.`}
       >
-        <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+        {/* Bottom-aligned, so a label that wraps on a narrow phone doesn't offset its row. */}
+        <div className="grid grid-cols-2 items-end gap-x-3 gap-y-4">
           <NumberField
             label="Focus"
             suffix="min"
@@ -370,7 +354,7 @@ export function SettingsPage() {
             onCommit={(v) => save({ long_break_minutes: v })}
           />
           <NumberField
-            label="Phases per session (focus + breaks)"
+            label="Phases per round"
             min={1}
             max={24}
             value={settings.phases_per_session}
@@ -413,7 +397,7 @@ export function SettingsPage() {
       </Section>
 
       <Section title="Appearance">
-        <Segmented<ThemePreference>
+        <SegmentedField<ThemePreference>
           label="Theme"
           value={theme}
           onChange={setTheme}
@@ -423,7 +407,7 @@ export function SettingsPage() {
             { value: 'dark', label: 'Dark', icon: Moon },
           ]}
         />
-        <Segmented<TimerSettings['timer_style']>
+        <SegmentedField<TimerSettings['timer_style']>
           label="Timer style"
           value={settings.timer_style}
           onChange={(v) => save({ timer_style: v })}
@@ -435,7 +419,7 @@ export function SettingsPage() {
         />
         <fieldset>
           <legend className="mb-2 text-sm text-text-sub">Accent colour</legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-fit grid-cols-4 gap-2 sm:grid-cols-8">
             {PRESET_COLORS.map((color) => {
               // A saved Pro colour isn't in use on the free plan: mark the one that is.
               const inUse = accentAllowed(isPro, settings.accent_color)
@@ -542,11 +526,11 @@ export function SettingsPage() {
             if (file) void runImport(file);
           }}
         />
-        <div className="flex flex-col gap-2 border-t border-border-base pt-4 sm:flex-row">
-          <button type="button" className="btn-secondary flex-1" onClick={() => setDanger('seed')}>
+        <div className="grid grid-cols-1 gap-2 border-t border-border-base pt-4 sm:grid-cols-3">
+          <button type="button" className="btn-secondary" onClick={() => setDanger('seed')}>
             Load demo data
           </button>
-          <button type="button" className="btn-danger flex-1" onClick={() => setDanger('clear')}>
+          <button type="button" className="btn-danger" onClick={() => setDanger('clear')}>
             Delete all data
           </button>
         </div>
@@ -557,23 +541,8 @@ export function SettingsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-sm text-text-base">
               <Sparkles className="h-4 w-4 text-brand-text" aria-hidden="true" />
-              {source === 'free'
-                ? 'Free plan'
-                : source === 'lifetime'
-                  ? 'Pro for life'
-                  : source === 'launch_grant'
-                    ? 'Pro, free for early users'
-                    : 'Pro'}
-              {expiresAt !== null && (
-                <span className="text-text-sub">
-                  {source === 'subscription' ? '· renews or ends ' : '· until '}
-                  {new Date(expiresAt).toLocaleDateString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
-                </span>
-              )}
+              {PLAN_LABEL[source]}
+              {planEnd && <span className="text-text-sub">· {planEnd}</span>}
             </p>
             {source === 'subscription' && manageUrl ? (
               <a href={manageUrl} className="btn-secondary" target="_blank" rel="noreferrer">
@@ -585,6 +554,15 @@ export function SettingsPage() {
               </button>
             ) : null}
           </div>
+          {graceEndsAt !== null && (
+            <p
+              role="status"
+              className="mt-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text-base"
+            >
+              Your renewal didn’t go through. Pro stays on until {formatDate(graceEndsAt)}; update
+              your payment details with Manage subscription to keep it.
+            </p>
+          )}
         </Section>
       )}
 

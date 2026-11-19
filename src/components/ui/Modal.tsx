@@ -149,7 +149,7 @@ export function Modal({ open, onClose, title, children, className, footer }: Mod
         <div className="flex shrink-0 items-center justify-between gap-4 px-5 pb-3 pt-5 sm:px-7 sm:pt-6 [@media(max-height:500px)]:pb-1 [@media(max-height:500px)]:pt-1.5">
           <h2
             id={titleId}
-            className="text-lg font-bold text-text-base [@media(max-height:500px)]:text-base"
+            className="text-balance text-lg font-bold text-text-base [@media(max-height:500px)]:text-base"
           >
             {title}
           </h2>

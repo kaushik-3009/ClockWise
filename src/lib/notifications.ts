@@ -48,5 +48,5 @@ export function notifyPhaseComplete(phaseType: 'focus' | 'short_break' | 'long_b
 }
 
 export function notifySessionComplete(): void {
-  void sendNotification('Session complete', 'Every phase is done. Great focus!');
+  void sendNotification('Round complete', 'Every phase is done. Great focus!');
 }

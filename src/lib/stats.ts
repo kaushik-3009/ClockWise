@@ -72,6 +72,7 @@ export function computePeriodStats(sessions: Session[], start: Date, end: Date):
     if (!inRange(s, startMs, endMs)) continue;
     if (isFocus(s)) {
       focus += s.duration_seconds;
+      if (s.continued) continue;
       started++;
       if (s.completed) completed++;
     } else {

@@ -23,14 +23,14 @@ const rad = (deg: number) => ((deg - 90) * Math.PI) / 180;
 const DIAL_SIZE = [
   'h-[min(68vw,32dvh,calc(100dvh-30rem),440px)] w-[min(68vw,32dvh,calc(100dvh-30rem),440px)]',
   'min-h-[8.5rem] min-w-[8.5rem]',
-  '[@media(max-height:500px)]:h-[calc(100dvh-14rem)] [@media(max-height:500px)]:w-[calc(100dvh-14rem)]',
+  'phone-l:h-[calc(100dvh-14rem)] phone-l:w-[calc(100dvh-14rem)]',
 ].join(' ');
 
 // Dial numerals are SVG text in a 200-unit viewBox, so their on-screen size
 // follows the dial. A CSS font-size (in user units) overrides the attribute:
 // larger units on small dials keep them readable (>= ~10px).
 const LABEL_SIZE =
-  'text-[12px] lg:text-[10px] [@media(min-height:501px)_and_(max-height:740px)]:text-[13px] [@media(max-height:500px)]:text-[15px]';
+  'text-[12px] lg:text-[10px] [@media(min-height:501px)_and_(max-height:740px)]:text-[13px] phone-l:text-[15px]';
 
 function Hand({
   deg,

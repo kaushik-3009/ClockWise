@@ -14,7 +14,7 @@ export function AuthCard({
   footer: React.ReactNode;
 }) {
   return (
-    <main className="safe-top safe-bottom flex min-h-[100dvh] items-center justify-center bg-bg-primary px-4 py-10">
+    <main className="flex min-h-[100dvh] justify-center bg-bg-primary px-4 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:pt-[max(12vh,env(safe-area-inset-top))]">
       <div className="w-full max-w-md">
         <Link to="/" className="mb-8 flex justify-center" aria-label="ClockWise home">
           <Logo size="lg" />

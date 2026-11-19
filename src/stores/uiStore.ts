@@ -21,7 +21,9 @@ export const THEME_STORAGE_KEY = 'clockwise-ui';
 export const useUiStore = create<UiState & UiActions>()(
   persist(
     (set) => ({
-      sidebarCollapsed: false,
+      // Below 1280px (e.g. an iPad Pro in portrait) the full sidebar leaves the page
+      // narrower than a smaller tablet's, so it starts collapsed there.
+      sidebarCollapsed: typeof window !== 'undefined' && window.innerWidth < 1280,
       theme: 'system',
       pageTitle: '',
 

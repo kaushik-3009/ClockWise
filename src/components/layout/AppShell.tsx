@@ -80,7 +80,7 @@ export function AppShell() {
           id="main"
           ref={scrollRef}
           tabIndex={-1}
-          className="app-scroll relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain outline-none"
+          className="app-scroll relative min-h-0 flex-1 scroll-py-4 overflow-y-auto overflow-x-hidden overscroll-contain outline-none"
         >
           <div className="page min-h-full" key={location.pathname}>
             <Outlet />

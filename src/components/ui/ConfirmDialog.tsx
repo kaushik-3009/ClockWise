@@ -23,7 +23,7 @@ export function ConfirmDialog({
   variant = 'default',
 }: ConfirmDialogProps) {
   return (
-    <Modal open={open} onClose={onClose} title={title} className="max-w-[420px]">
+    <Modal open={open} onClose={onClose} title={title}>
       <p className="mb-6 text-sm text-text-sub">{description}</p>
       <div className="flex flex-col-reverse gap-2 sm:flex-row">
         <button

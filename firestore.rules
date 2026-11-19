@@ -77,7 +77,7 @@ service cloud.firestore {
     function validSession(userId) {
       return ownedBy(userId)
         && onlyKeys(['id', 'user_id', 'project_id', 'task_id', 'type', 'started_at', 'ended_at',
-                     'duration_seconds', 'phase_number', 'completed', 'note'])
+                     'duration_seconds', 'phase_number', 'completed', 'note', 'continued'])
         && optStr('project_id', 128)
         && optStr('task_id', 128)
         && data().type in ['focus', 'short_break', 'long_break']
@@ -86,6 +86,7 @@ service cloud.firestore {
         && intIn('duration_seconds', 0, 86400)
         && intIn('phase_number', 1, 100)
         && data().completed is bool
+        && (!('continued' in data()) || data().continued is bool)
         && optStr('note', 500);
     }
 

@@ -43,7 +43,7 @@ function MiniTimer() {
       className={cn(
         'mx-4 mt-2 flex h-11 items-center justify-between gap-3 rounded-full bg-text-base px-4 text-sm font-semibold text-bg-primary sm:mx-6 sm:w-[calc(100%-3rem)] sm:max-w-md sm:self-center',
         // Landscape phones: a compact pill beside the tabs instead of a row above them.
-        '[@media(max-height:500px)]:my-1 [@media(max-height:500px)]:ml-4 [@media(max-height:500px)]:mr-0 [@media(max-height:500px)]:w-52 [@media(max-height:500px)]:shrink-0 [@media(max-height:500px)]:self-center'
+        'phone-l:my-1 phone-l:ml-4 phone-l:mr-0 phone-l:w-52 phone-l:shrink-0 phone-l:self-center'
       )}
     >
       <span className="flex items-center gap-2">
@@ -80,7 +80,7 @@ const tabClass = (active: boolean) =>
   cn(
     'flex h-16 w-full flex-col items-center justify-center gap-0.5 text-xs transition-colors duration-fast',
     // Landscape phones: icon beside the label in a 44px row, to leave height for the page.
-    '[@media(max-height:500px)]:h-11 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-2',
+    'phone-l:h-11 phone-l:flex-row phone-l:gap-2',
     active ? 'font-semibold text-brand-text' : 'text-text-sub'
   );
 
@@ -99,7 +99,7 @@ export function BottomNav() {
     // Height grows by the home-indicator inset instead of squeezing the tabs.
     <nav
       aria-label="Main"
-      className="safe-bottom relative z-40 flex shrink-0 flex-col border-t border-border-base bg-bg-sidebar lg:hidden [@media(max-height:500px)]:flex-row"
+      className="safe-bottom relative z-40 flex shrink-0 flex-col border-t border-border-base bg-bg-sidebar lg:hidden phone-l:flex-row"
     >
       {/* In normal flow (not floating) so it never covers page content. */}
       <MiniTimer />

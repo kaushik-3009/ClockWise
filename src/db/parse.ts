@@ -110,6 +110,7 @@ export function parseSession(id: string, data: unknown): Session | null {
     duration_seconds: clamp(Math.round(num(data.duration_seconds) ?? 0), 0, 86_400),
     phase_number: clamp(Math.round(num(data.phase_number) ?? 1), 1, 100),
     completed: bool(data.completed) ?? false,
+    continued: bool(data.continued) || undefined,
     note: str(data.note)?.slice(0, 500) || undefined,
   };
 }

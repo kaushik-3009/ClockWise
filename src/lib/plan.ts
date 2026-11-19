@@ -14,7 +14,14 @@ export type PlanSource = 'paywall_off' | 'subscription' | 'lifetime' | 'launch_g
 export const PAYWALL_ENABLED = import.meta.env.VITE_PAYWALL === 'true';
 
 /** Accounts created before this date get Pro free for LAUNCH_GRANT_DAYS from it. */
-const LAUNCH_DATE = Date.parse(import.meta.env.VITE_PAYWALL_LAUNCH ?? '');
+/** A plain YYYY-MM-DD is midnight local time (Date.parse would make it UTC). */
+export function parseLaunchDate(value: string | undefined): number {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '');
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+  return Date.parse(value ?? '');
+}
+
+const LAUNCH_DATE = parseLaunchDate(import.meta.env.VITE_PAYWALL_LAUNCH);
 const LAUNCH_GRANT_DAYS = 90;
 const DAY_MS = 86_400_000;
 
@@ -69,6 +76,8 @@ export interface Entitlement {
   expires_at: number | null;
   /** The provider's customer portal for this subscriber (manage billing, cancel). */
   manage_url: string | null;
+  /** Subscriptions: true if it renews at expires_at, false once cancelled, null if unknown. */
+  renews: boolean | null;
 }
 
 export function parseEntitlement(data: unknown): Entitlement | null {
@@ -90,6 +99,7 @@ export function parseEntitlement(data: unknown): Entitlement | null {
     source,
     expires_at: source === 'lifetime' ? null : expires,
     manage_url: manage,
+    renews: typeof d.renews === 'boolean' ? d.renews : null,
   };
 }
 
@@ -99,6 +109,11 @@ export interface PlanState {
   source: PlanSource;
   /** When Pro ends, if it does (epoch ms). */
   expiresAt: number | null;
+  /**
+   * Set when a subscription's paid period is over and Pro only continues for
+   * the grace period (renewal failed or is late): when that grace ends.
+   */
+  graceEndsAt: number | null;
 }
 
 export function resolvePlan({
@@ -119,6 +134,7 @@ export function resolvePlan({
     isPro: true,
     source,
     expiresAt,
+    graceEndsAt: null,
   });
   if (!paywallEnabled) return pro('paywall_off', null);
 
@@ -127,10 +143,13 @@ export function resolvePlan({
     // renewal webhook (or a phone that's been offline) doesn't lock anyone out.
     const graceEnd = entitlement.expires_at === null ? null : entitlement.expires_at + 3 * DAY_MS;
     if (graceEnd === null || now < graceEnd) {
-      return pro(
+      const state = pro(
         entitlement.source === 'lifetime' ? 'lifetime' : 'subscription',
         entitlement.expires_at
       );
+      if (graceEnd !== null && entitlement.expires_at !== null && now >= entitlement.expires_at)
+        state.graceEndsAt = graceEnd;
+      return state;
     }
   }
 
@@ -139,10 +158,9 @@ export function resolvePlan({
     if (now < grantEnd) return pro('launch_grant', grantEnd);
   }
 
-  return { plan: 'free', isPro: false, source: 'free', expiresAt: null };
+  return { plan: 'free', isPro: false, source: 'free', expiresAt: null, graceEndsAt: null };
 }
 
-/** Earliest date (epoch ms) a free account can look at in Statistics and Insights. */
 /** Whether a setting value is usable on this plan. */
 export function ambientAllowed(isPro: boolean, sound: string): boolean {
   return isPro || sound === 'off' || FREE_LIMITS.ambientSounds.includes(sound);
@@ -157,6 +175,7 @@ export function accentAllowed(isPro: boolean, color: string): boolean {
   );
 }
 
+/** Earliest date (epoch ms) a free account can look at in Statistics and Insights. */
 export function freeStatsCutoff(now = Date.now()): number {
   const d = new Date(now - FREE_LIMITS.statsDays * DAY_MS);
   d.setHours(0, 0, 0, 0);

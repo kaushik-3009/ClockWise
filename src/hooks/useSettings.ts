@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { doc, setDoc, updateDoc } from 'firebase/firestore';
 import { getFirebaseFirestore } from '@/lib/firestore';
 import { useAuth } from '@/lib/useAuth';
@@ -12,7 +12,11 @@ export function useSettings() {
   const { user } = useAuth();
   const { settings, loading } = useData();
   const uid = user?.uid;
-  const loaded = !loading.settings;
+  // Read at call time: a form field may hold an older copy of saveSettings.
+  const loadedRef = useRef(!loading.settings);
+  useEffect(() => {
+    loadedRef.current = !loading.settings;
+  }, [loading.settings]);
 
   const saveSettings = useCallback(
     (partial: Partial<TimerSettings>) => {
@@ -22,8 +26,8 @@ export function useSettings() {
       const next = normalizeSettings({ ...useTimerStore.getState().settings, ...partial });
       useTimerStore.getState().setSettings(next);
       const ref = doc(getFirebaseFirestore(), 'users', uid, 'settings', 'default');
-      if (loaded) {
-        reportFailure(setDoc(ref, next), "Couldn't save settings");
+      if (loadedRef.current) {
+        reportFailure(setDoc(ref, next), 'Couldn’t save settings');
         return;
       }
       // Before the stored settings arrive, the rest of `next` is only defaults:
@@ -32,12 +36,15 @@ export function useSettings() {
       const changed: Record<string, unknown> = {};
       for (const key of Object.keys(partial) as (keyof TimerSettings)[]) changed[key] = next[key];
       const write = updateDoc(ref, changed).catch((err: { code?: string }) => {
-        if (err?.code === 'not-found') return setDoc(ref, next);
+        // No stored document yet: the rules judge a partial update of a
+        // missing document as incomplete (permission-denied), not not-found.
+        if (err?.code === 'not-found' || err?.code === 'permission-denied')
+          return setDoc(ref, next);
         throw err;
       });
-      reportFailure(write, "Couldn't save settings");
+      reportFailure(write, 'Couldn’t save settings');
     },
-    [uid, loaded]
+    [uid]
   );
 
   return { settings, loading: loading.settings, saveSettings };

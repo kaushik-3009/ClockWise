@@ -6,7 +6,7 @@ import { useSettings } from '@/hooks/useSettings';
 import { useTimerStore, isFreshSession } from '@/stores/timerStore';
 import { toast } from '@/components/ui/Toast';
 import { cn } from '@/lib/cn';
-import { matchesTemplate } from '@/lib/phases';
+import { buildPhaseSequence, matchesTemplate } from '@/lib/phases';
 import type { TimerTemplate } from '@/types';
 
 interface TemplateSelectorProps {
@@ -16,6 +16,7 @@ interface TemplateSelectorProps {
 export function TemplateSelector({ className }: TemplateSelectorProps) {
   const { templates } = useTemplates();
   const { settings, saveSettings } = useSettings();
+  const runningPlan = useTimerStore((s) => s.plan);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -48,6 +49,10 @@ export function TemplateSelector({ className }: TemplateSelectorProps) {
   if (templates.length === 0) return null;
 
   const activeTemplate = templates.find((t) => matchesTemplate(t, settings));
+  // A template picked mid-session only applies from the next one.
+  const planKey = (phases: { type: string; duration_minutes: number }[]) =>
+    phases.map((ph) => `${ph.type}:${ph.duration_minutes}`).join(',');
+  const pendingNext = planKey(runningPlan) !== planKey(buildPhaseSequence(settings));
 
   const handleSelect = (template: TimerTemplate) => {
     const midSession = !isFreshSession(useTimerStore.getState());
@@ -58,7 +63,7 @@ export function TemplateSelector({ className }: TemplateSelectorProps) {
       phases_per_session: template.phases_per_session,
       long_break_after_n: template.long_break_after_n,
     });
-    if (midSession) toast.info(`"${template.name}" will apply from your next session.`);
+    if (midSession) toast.info(`"${template.name}" will apply from your next round.`);
     close(true);
   };
 
@@ -77,7 +82,10 @@ export function TemplateSelector({ className }: TemplateSelectorProps) {
         )}
       >
         <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span className="truncate">{activeTemplate ? activeTemplate.name : 'Custom timer'}</span>
+        <span className="truncate">
+          {activeTemplate ? activeTemplate.name : 'Custom timer'}
+          {pendingNext && <span className="font-normal opacity-80"> · next round</span>}
+        </span>
         <ChevronDown
           className={cn('h-3.5 w-3.5 shrink-0 transition-transform', open && 'rotate-180')}
           aria-hidden="true"

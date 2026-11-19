@@ -8,8 +8,8 @@ const CONTENT_WIDTH = {
 
 /**
  * The frame every signed-in page sits in. All pages share the outer width and
- * padding, so the title is in the same place on every page; narrower content
- * (forms, lists) is limited inside it, aligned left.
+ * padding; narrower content (forms, lists) is limited inside it and centred,
+ * so it doesn't leave an empty band on the right of wide screens.
  */
 export function PageFrame({
   width = 'wide',
@@ -22,8 +22,10 @@ export function PageFrame({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:p-12">
-      <div className={cn(CONTENT_WIDTH[width], className)}>{children}</div>
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-10 xl:p-12">
+      <div className={cn(width !== 'wide' && 'mx-auto', CONTENT_WIDTH[width], className)}>
+        {children}
+      </div>
     </div>
   );
 }

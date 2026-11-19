@@ -49,9 +49,11 @@ const itemClass = (collapsed: boolean, active = false) =>
 
 export function Sidebar() {
   const { sidebarCollapsed: collapsed, toggleSidebar, theme, setTheme } = useUiStore();
-  const { settings } = useSettings();
+  const { settings, loading: settingsLoading } = useSettings();
   // The weekly goal only needs this week; don't make every page load a year of history.
-  const { sessions } = useSessions(undefined, 8);
+  const { sessions, loading: sessionsLoading } = useSessions(undefined, 8);
+  // Until both arrive the numbers would be defaults or zero: show a placeholder.
+  const goalReady = !settingsLoading && !sessionsLoading;
   const { logOut } = useAuth();
   const { isPro, paywallEnabled } = usePlan();
   const onTimerPage = useLocation().pathname === '/timer';
@@ -106,7 +108,7 @@ export function Sidebar() {
         to="/timer"
         aria-label="ClockWise — go to the timer"
         className={cn(
-          'mb-4 flex shrink-0 items-center px-4 transition-opacity hover:opacity-80',
+          'mx-2 mb-4 flex shrink-0 items-center rounded-md px-2 transition-opacity hover:opacity-80',
           collapsed && 'justify-center px-0'
         )}
       >
@@ -126,15 +128,16 @@ export function Sidebar() {
 
       {!collapsed && goalHours > 0 && (
         <div className="px-4 pb-4">
-          <div className="rounded-md bg-bg-secondary p-3">
+          {/* Styled like the goal card on Statistics. */}
+          <div className="rounded-lg border border-border-base bg-bg-card p-3">
             <div className="mb-1.5 flex items-center justify-between">
               <span className="text-xs font-medium text-text-sub">Weekly goal</span>
               <span className="text-xs text-text-sub">
-                {formatDuration(weekFocusSeconds)} / {goalHours}h
+                {goalReady ? `${formatDuration(weekFocusSeconds)} of ${goalHours}h` : '…'}
               </span>
             </div>
             <div
-              className="h-1.5 overflow-hidden rounded-full bg-bg-tertiary"
+              className="h-2 overflow-hidden rounded-full bg-bg-tertiary"
               role="progressbar"
               aria-label="Weekly goal progress"
               aria-valuenow={Math.round(goalPct)}
@@ -143,7 +146,7 @@ export function Sidebar() {
             >
               <div
                 className="h-full rounded-full bg-brand transition-all duration-slow"
-                style={{ width: `${goalPct}%` }}
+                style={{ width: `${goalReady ? goalPct : 0}%` }}
               />
             </div>
           </div>

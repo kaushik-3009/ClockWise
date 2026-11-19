@@ -14,7 +14,7 @@ export function useTemplates() {
     (data: Omit<TimerTemplate, 'id' | 'created_at' | 'user_id'>): TimerTemplate => {
       if (!uid) throw new Error('Not authenticated');
       const { template, written } = createTemplate(uid, data);
-      reportFailure(written, `Couldn't save template "${data.name}"`);
+      reportFailure(written, `Couldn’t save template "${data.name}"`);
       return template;
     },
     [uid]
@@ -23,7 +23,7 @@ export function useTemplates() {
   const editTemplate = useCallback(
     (id: string, changes: Partial<Omit<TimerTemplate, 'id' | 'created_at' | 'user_id'>>) => {
       if (!uid) return;
-      reportFailure(updateTemplate(uid, id, changes), "Couldn't update template");
+      reportFailure(updateTemplate(uid, id, changes), 'Couldn’t update template');
     },
     [uid]
   );
@@ -31,7 +31,7 @@ export function useTemplates() {
   const removeTemplate = useCallback(
     (id: string) => {
       if (!uid) return;
-      reportFailure(deleteTemplate(uid, id), "Couldn't delete template");
+      reportFailure(deleteTemplate(uid, id), 'Couldn’t delete template');
     },
     [uid]
   );

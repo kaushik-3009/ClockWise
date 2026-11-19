@@ -270,7 +270,7 @@ export function SessionEditModal({
         </div>
 
         <button type="submit" disabled={!canSave} className="btn-primary h-12 w-full">
-          {session ? 'Save changes' : 'Log session'}
+          {session ? 'Save changes' : 'Log time'}
         </button>
       </form>
     </Modal>

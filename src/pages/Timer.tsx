@@ -32,7 +32,7 @@ const STATUS_ANNOUNCEMENT: Record<string, string> = {
   running: 'Timer running',
   paused: 'Timer paused',
   idle: 'Timer ready',
-  session_complete: 'Session complete',
+  session_complete: 'Round complete',
 };
 
 const PHASE_NAME = { focus: 'Focus', short_break: 'Short break', long_break: 'Long break' };
@@ -135,23 +135,23 @@ export function TimerPage() {
     // chips, phase and the music dock on the left; the timer and its controls on
     // the right. The inner wrapper turns into `display: contents` there, so its
     // two groups and the dock are placed directly on the grid.
-    <div className="flex flex-1 flex-col text-center [@media(max-height:500px)]:grid [@media(max-height:500px)]:grid-cols-2 [@media(max-height:500px)]:grid-rows-[1fr_auto] [@media(max-height:500px)]:gap-x-6 [@media(max-height:500px)]:px-4">
+    <div className="flex flex-1 flex-col text-center phone-l:grid phone-l:grid-cols-2 phone-l:grid-rows-[1fr_auto] phone-l:gap-x-6 phone-l:px-4">
       <h1 className="sr-only">Timer</h1>
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-6 sm:gap-5 lg:gap-6 [@media(max-height:500px)]:contents [@media(min-height:501px)_and_(max-height:740px)]:gap-3 [@media(min-height:501px)_and_(max-height:740px)]:py-4">
-        <div className="flex w-full min-w-0 flex-col items-center gap-4 sm:gap-5 lg:gap-6 [@media(max-height:500px)]:col-start-1 [@media(max-height:500px)]:row-start-1 [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:pt-3 [@media(min-height:501px)_and_(max-height:740px)]:gap-3">
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-6 sm:gap-5 lg:gap-6 phone-l:contents [@media(min-height:501px)_and_(max-height:740px)]:gap-3 [@media(min-height:501px)_and_(max-height:740px)]:py-4">
+        <div className="flex w-full min-w-0 flex-col items-center gap-4 sm:gap-5 lg:gap-6 phone-l:col-start-1 phone-l:row-start-1 phone-l:justify-center phone-l:gap-3 phone-l:pt-3 [@media(min-height:501px)_and_(max-height:740px)]:gap-3">
           <ModeHeader phaseType={phaseType} />
 
           {/* One row on every width: the chips shrink and truncate instead of wrapping. */}
           <div className="flex w-full min-w-0 items-center justify-center gap-2">
             <FocusingOnBar
-              className="min-w-0"
+              className="min-w-0 max-w-[60%]"
               projectName={displayName}
               projectColor={displayColor}
               onSelectProject={timerSetContext}
               selectedProjectId={activeProjectId}
               selectedTaskId={activeTaskId}
             />
-            <TemplateSelector className="min-w-0" />
+            <TemplateSelector className="min-w-0 max-w-[50%]" />
           </div>
 
           <PhaseBadge
@@ -161,7 +161,7 @@ export function TimerPage() {
           />
         </div>
 
-        <div className="flex min-w-0 flex-col items-center gap-4 sm:gap-5 lg:gap-6 [@media(max-height:500px)]:col-start-2 [@media(max-height:500px)]:row-span-2 [@media(max-height:500px)]:row-start-1 [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:py-3 [@media(min-height:501px)_and_(max-height:740px)]:gap-3">
+        <div className="flex min-w-0 flex-col items-center gap-4 sm:gap-5 lg:gap-6 phone-l:col-start-2 phone-l:row-span-2 phone-l:row-start-1 phone-l:justify-center phone-l:gap-2 phone-l:py-3 [@media(min-height:501px)_and_(max-height:740px)]:gap-3">
           <LiveTimer timerStyle={timerStyle} />
 
           {/* Announce state changes only — never the per-second countdown. */}
@@ -199,7 +199,7 @@ export function TimerPage() {
         </div>
       </div>
 
-      <div className="flex justify-center px-4 pb-3 pt-2 [@media(max-height:500px)]:col-start-1 [@media(max-height:500px)]:row-start-2 [@media(max-height:500px)]:min-w-0 [@media(max-height:500px)]:px-0">
+      <div className="flex justify-center px-4 pb-3 pt-2 phone-l:col-start-1 phone-l:row-start-2 phone-l:min-w-0 phone-l:px-0">
         <MusicPlayer />
       </div>
 
@@ -229,7 +229,7 @@ export function TimerPage() {
           timerReset();
         }}
         title="Reset the timer?"
-        description="The time you've spent in this phase so far will be saved to your history as an unfinished session, and the session will start over."
+        description="The time you’ve spent in this phase will be saved to your history as an unfinished session, and the timer will start again from phase 1."
         confirmLabel="Reset"
       />
     </div>

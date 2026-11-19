@@ -90,7 +90,7 @@ export function ProjectForm({ open, onClose, onSubmit, initialData }: ProjectFor
 
         <fieldset>
           <legend className="mb-2 text-sm text-text-sub">Colour</legend>
-          <div className="flex flex-wrap gap-1">
+          <div className="grid w-fit grid-cols-4 gap-1 sm:grid-cols-8">
             {COLOR_KEYS.map((c) => (
               <button
                 key={c}

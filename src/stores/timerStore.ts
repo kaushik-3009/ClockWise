@@ -29,6 +29,8 @@ export interface PhaseRecord {
   completed: boolean;
   project_id?: string;
   task_id?: string;
+  /** Part of a focus phase that went on under another project or task. */
+  continued?: boolean;
 }
 
 export interface TimerEffects {
@@ -402,7 +404,8 @@ export const useTimerStore = create<TimerStore>()(
             const seconds = unrecordedSeconds(s, now);
             if (s.phase_type === 'focus' && seconds >= MIN_RECORD_SECONDS) {
               const endedAt = s.status === 'paused' && s.paused_at !== null ? s.paused_at : now;
-              fx.records.push(makeRecord(s, endedAt, seconds, false));
+              // Not a session of its own: the phase goes on under the new choice.
+              fx.records.push({ ...makeRecord(s, endedAt, seconds, false), continued: true });
               update.segment_offset_ms = elapsedMs(s, now);
               update.phase_started_at = s.status === 'paused' ? null : now;
               // session_focus_seconds is added when the phase ends (it includes the offset).

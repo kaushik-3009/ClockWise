@@ -29,7 +29,9 @@ export function StreakHeroCard({ streak, longest, lastWeek, className }: StreakH
         <Flame className="h-4 w-4" aria-hidden="true" />
         Current streak
       </div>
-      <div className="font-display text-6xl font-black leading-none text-text-base">{streak}</div>
+      <div className="font-display text-6xl font-black italic leading-none text-text-base">
+        {streak}
+      </div>
       <div className="mb-2 mt-1 text-base font-bold text-text-base">
         {streak === 1 ? 'day in a row' : 'days in a row'}
       </div>
@@ -42,7 +44,7 @@ export function StreakHeroCard({ streak, longest, lastWeek, className }: StreakH
             className={cn(
               'flex flex-col items-center gap-1 rounded-md py-2 text-xs font-bold',
               d.active ? 'bg-brand-solid text-white' : 'bg-bg-tertiary text-text-sub',
-              d.isToday && 'ring-2 ring-text-base ring-offset-1 ring-offset-brand-light'
+              d.isToday && 'ring-2 ring-inset ring-text-base'
             )}
           >
             <span aria-hidden="true">{d.label}</span>

@@ -127,10 +127,11 @@ export function ProjectsPage() {
     });
   };
 
-  const tabs: { id: Tab; label: string; count: number }[] = [
-    { id: 'projects', label: 'Projects', count: activeProjects.length },
-    { id: 'tasks', label: 'Tasks', count: openTasks.length },
-    { id: 'archived', label: 'Archived', count: archivedProjects.length },
+  // No count until its list has loaded, so the tabs don't read "0" while loading.
+  const tabs: { id: Tab; label: string; count: number | null }[] = [
+    { id: 'projects', label: 'Projects', count: projectsLoading ? null : activeProjects.length },
+    { id: 'tasks', label: 'Tasks', count: tasksLoading ? null : openTasks.length },
+    { id: 'archived', label: 'Archived', count: projectsLoading ? null : archivedProjects.length },
   ];
 
   return (
@@ -174,7 +175,7 @@ export function ProjectsPage() {
                 : 'border-transparent text-text-sub hover:text-text-base'
             )}
           >
-            {tab.label} <span className="text-text-muted">{tab.count}</span>
+            {tab.label} {tab.count !== null && <span className="text-text-muted">{tab.count}</span>}
           </button>
         ))}
       </div>

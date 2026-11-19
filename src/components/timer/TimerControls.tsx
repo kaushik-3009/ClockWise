@@ -26,7 +26,7 @@ export function TimerControls({
 }: TimerControlsProps) {
   const isRunning = status === 'running';
   const playLabel =
-    status === 'session_complete' ? 'Start new session' : status === 'paused' ? 'Resume' : 'Start';
+    status === 'session_complete' ? 'Start a new round' : status === 'paused' ? 'Resume' : 'Start';
 
   return (
     <div className={cn('flex items-center gap-6 3xl:gap-10', className)}>
@@ -57,7 +57,7 @@ export function TimerControls({
         onClick={onSkip}
         disabled={!canSkip || status === 'session_complete'}
         className={secondary}
-        aria-label="Skip to next phase"
+        aria-label="Skip to the next phase"
       >
         <SkipForward className="h-5 w-5 3xl:h-6 3xl:w-6" />
       </button>

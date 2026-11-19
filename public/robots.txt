@@ -1,0 +1,16 @@
+# SITE DOMAIN: update the Sitemap URL if the site moves to a custom domain.
+User-agent: *
+Allow: /
+# Signed-in app screens (they redirect to /login for crawlers anyway).
+Disallow: /timer
+Disallow: /statistics
+Disallow: /projects
+Disallow: /tasks
+Disallow: /history
+Disallow: /streaks
+Disallow: /insights
+Disallow: /templates
+Disallow: /settings
+Disallow: /upgrade
+
+Sitemap: https://clock-wise-nine.vercel.app/sitemap.xml

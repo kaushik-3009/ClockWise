@@ -16,6 +16,8 @@ export function usePlan(): PlanState & {
   paywallEnabled: boolean;
   /** Where a subscriber manages billing, if known. */
   manageUrl: string | null;
+  /** Subscriptions: whether it renews at expiresAt (null if unknown). */
+  renews: boolean | null;
 } {
   const { user } = useAuth();
   const { entitlement } = useData();
@@ -32,5 +34,6 @@ export function usePlan(): PlanState & {
     limits: FREE_LIMITS,
     paywallEnabled: PAYWALL_ENABLED,
     manageUrl: entitlement?.manage_url ?? CHECKOUT_URLS.manage ?? null,
+    renews: state.source === 'subscription' ? (entitlement?.renews ?? null) : null,
   };
 }

@@ -17,6 +17,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { FullPageSpinner, PageSpinner } from '@/components/ui/Skeleton';
 import { useAuth } from '@/lib/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
+import { Logo } from '@/components/brand/Logo';
 
 // The vite:preloadError handler in main.tsx swallows a failed chunk load, which
 // leaves the module undefined; turn that back into a chunk error so the error
@@ -77,9 +78,12 @@ function NotFound() {
   usePageTitle('Page not found');
   const { user } = useAuth();
   return (
-    <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-bg-primary p-8 text-center">
+    <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-bg-primary px-8 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] text-center">
+      <Link to={user ? '/timer' : '/'} className="mb-10" aria-label="ClockWise home">
+        <Logo size="lg" />
+      </Link>
       <p className="font-display text-6xl font-black italic text-brand-text">404</p>
-      <h1 className="mt-2 text-xl font-semibold text-text-base">This page doesn&apos;t exist</h1>
+      <h1 className="mt-2 text-xl font-semibold text-text-base">This page doesn’t exist</h1>
       <p className="mt-2 text-sm text-text-sub">The link may be old or mistyped.</p>
       <Link
         to={user ? '/timer' : '/'}

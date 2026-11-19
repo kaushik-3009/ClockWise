@@ -31,11 +31,11 @@ export function OfflineBanner() {
   let icon = WifiOff;
   let message: string | null = null;
   if (!online) {
-    message = "You're offline. The timer keeps running and changes sync when you reconnect.";
+    message = 'You’re offline. The timer keeps running and changes sync when you reconnect.';
   } else if (unreachable) {
     icon = CloudOff;
     message =
-      "Can't reach the ClockWise server. Your changes are saved on this device and will sync when it's back.";
+      'Can’t reach the ClockWise server. Your changes are saved on this device and will sync when it’s back.';
   } else if (stuckWrites) {
     icon = RefreshCw;
     message = `Syncing ${pendingWrites} ${pendingWrites === 1 ? 'change' : 'changes'}…`;

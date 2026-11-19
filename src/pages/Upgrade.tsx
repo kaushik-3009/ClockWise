@@ -6,9 +6,12 @@ import { useAuth } from '@/lib/useAuth';
 import { CHECKOUT_URLS, FREE_LIMITS, PRICES, checkoutUrl } from '@/lib/plan';
 import { formatDate } from '@/lib/time';
 import { PageFrame } from '@/components/layout/PageFrame';
+import { PLAN_LABEL, planEndLabel } from '@/lib/planLabel';
 
 const ROWS: { feature: string; free: string | boolean; pro: string | boolean }[] = [
   { feature: 'Timer, projects and tasks', free: true, pro: true },
+  // Your own records are never locked: only the analysis of older periods is Pro.
+  { feature: 'Session history and project totals', free: 'All time', pro: 'All time' },
   { feature: 'Sync across devices, works offline', free: true, pro: true },
   { feature: 'Export your data (JSON, CSV)', free: true, pro: true },
   {
@@ -37,14 +40,6 @@ function Cell({ value }: { value: string | boolean }) {
   return <span>{value}</span>;
 }
 
-const SOURCE_LABEL: Record<string, string> = {
-  subscription: 'Pro subscription',
-  lifetime: 'Pro for life',
-  launch_grant: 'Pro, free as a thank-you for joining early',
-  paywall_off: 'Everything is unlocked',
-  free: 'Free plan',
-};
-
 export function UpgradePage() {
   usePageTitle('ClockWise Pro');
   const { user } = useAuth();
@@ -60,15 +55,33 @@ export function UpgradePage() {
           ClockWise Pro
         </h1>
         <p className="text-sm text-text-sub">
-          All your history, every insight, and new Pro features as they ship, for{' '}
-          {PRICES.yearly.perMonth}.
+          {plan.isPro && (plan.source === 'subscription' || plan.source === 'lifetime')
+            ? 'Thanks for supporting ClockWise. Here’s everything your Pro plan includes.'
+            : `All your history, every insight, and new Pro features as they ship, for ${PRICES.yearly.perMonth}.`}
         </p>
       </div>
 
       <p className="mb-6 rounded-lg border border-border-base bg-bg-card px-4 py-3 text-sm text-text-base">
-        <span className="font-semibold">Your plan:</span> {SOURCE_LABEL[plan.source]}
-        {plan.expiresAt !== null && plan.source !== 'paywall_off' && (
-          <> · until {formatDate(plan.expiresAt)}</>
+        <span className="font-semibold">Your plan:</span> {PLAN_LABEL[plan.source]}
+        {planEndLabel(plan) && <> · {planEndLabel(plan)}</>}
+        {plan.graceEndsAt !== null && (
+          <>
+            {' '}
+            · your renewal didn’t go through; Pro stays on until {formatDate(plan.graceEndsAt)}.
+            {plan.manageUrl && (
+              <>
+                {' '}
+                <a
+                  href={plan.manageUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-brand-text underline"
+                >
+                  Update payment
+                </a>
+              </>
+            )}
+          </>
         )}
       </p>
 
@@ -77,7 +90,7 @@ export function UpgradePage() {
           <PriceCard
             title="Yearly"
             price={PRICES.yearly.label}
-            note={`That's ${PRICES.yearly.perMonth}. Cancel any time.`}
+            note={`That’s ${PRICES.yearly.perMonth}. Cancel any time.`}
             href={yearly}
             primary
           />
@@ -98,12 +111,12 @@ export function UpgradePage() {
               <th scope="col" className="px-3 py-3 sm:px-4 font-medium">
                 Feature
               </th>
-              <th scope="col" className="w-24 px-3 py-3 sm:px-4 text-center font-medium sm:w-44">
+              <th scope="col" className="w-[24%] px-2 py-3 text-center font-medium sm:w-44 sm:px-4">
                 Free
               </th>
               <th
                 scope="col"
-                className="w-24 px-3 py-3 sm:px-4 text-center font-medium text-brand-text sm:w-44"
+                className="w-[24%] px-2 py-3 text-center font-medium text-brand-text sm:w-44 sm:px-4"
               >
                 Pro
               </th>

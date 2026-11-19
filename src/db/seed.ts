@@ -174,7 +174,8 @@ export async function seedNewUser(userId: string, includeDemoData = false): Prom
     ...p,
     user_id: userId,
     id: crypto.randomUUID(),
-    created_at: now - randInt(0, 90 * 24 * 60 * 60 * 1000),
+    // Before the 90 days of generated sessions, so no project predates its own work.
+    created_at: now - randInt(91, 180) * 24 * 60 * 60 * 1000,
   }));
   const projectCol = collection(db, 'users', userId, 'projects');
   projects.forEach((p) => ops.push({ ref: doc(projectCol, p.id), data: p }));
@@ -406,8 +407,27 @@ export async function seedUserDemoData(userId: string): Promise<void> {
 const DEMO_PENDING_KEY = 'clockwise-demo-pending';
 let demoSeedRunning = false;
 
+let demoSeedInFlight: Promise<unknown> = Promise.resolve();
+
+/**
+ * Resolves once any demo data still being written (after sign-up, or resumed
+ * after a reload) has finished, so a wipe can't be undone by its late writes.
+ */
+export function demoSeedSettled(): Promise<void> {
+  return demoSeedInFlight.then(
+    () => undefined,
+    () => undefined
+  );
+}
+
 export async function seedNewUserWithMarker(userId: string, includeDemoData: boolean) {
   if (!includeDemoData) return seedNewUser(userId, false);
+  const job = seedNewUserWithMarkerNow(userId);
+  demoSeedInFlight = job;
+  return job;
+}
+
+async function seedNewUserWithMarkerNow(userId: string) {
   demoSeedRunning = true;
   try {
     localStorage.setItem(DEMO_PENDING_KEY, userId);
@@ -431,8 +451,10 @@ export async function resumeInterruptedDemoSeed(userId: string): Promise<boolean
   }
   if (pending !== userId || demoSeedRunning || !navigator.onLine) return false;
   demoSeedRunning = true;
+  const job = seedUserDemoData(userId);
+  demoSeedInFlight = job;
   try {
-    await seedUserDemoData(userId);
+    await job;
     localStorage.removeItem(DEMO_PENDING_KEY);
     return true;
   } finally {

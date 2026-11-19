@@ -43,7 +43,13 @@ export function StreaksPage() {
   const scope = isPro ? '' : ' this year';
 
   const currentStreak = useMemo(() => computeCurrentStreak(byDay), [byDay]);
-  const longestStreak = useMemo(() => computeLongestStreak(recordDays), [recordDays]);
+  // A current streak that began last year still counts in full this year.
+  const longestStreak = useMemo(
+    () => Math.max(computeLongestStreak(recordDays), currentStreak),
+    [recordDays, currentStreak]
+  );
+  // The encouragement compares against the real record, whatever the plan shows.
+  const allTimeLongest = useMemo(() => computeLongestStreak(byDay), [byDay]);
   const bestMonth = useMemo(() => computeBestMonth(recordDays), [recordDays]);
   const activeThisMonth = useMemo(() => computeActiveDaysThisMonth(sessions), [sessions]);
 
@@ -75,8 +81,16 @@ export function StreaksPage() {
   if (loading) {
     return (
       <PageFrame>
-        <h1 className="sr-only">Streaks</h1>
-        <ChartSkeleton />
+        <div className="mb-6">
+          <h1 className="text-2xl font-semibold text-text-base">Streaks</h1>
+          <p className="text-sm text-text-sub">
+            A day counts when you focus for at least a minute. Build the habit one day at a time.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <ChartSkeleton className="min-h-[420px]" />
+          <ChartSkeleton />
+        </div>
       </PageFrame>
     );
   }
@@ -98,7 +112,7 @@ export function StreaksPage() {
         </div>
 
         <div className="order-1 flex flex-col gap-4 lg:order-2">
-          <StreakHeroCard streak={currentStreak} longest={longestStreak} lastWeek={lastWeek} />
+          <StreakHeroCard streak={currentStreak} longest={allTimeLongest} lastWeek={lastWeek} />
           <StatsList
             rows={[
               {

@@ -43,7 +43,7 @@ export function TemplatesPage() {
     });
     toast.success(
       midSession
-        ? `"${template.name}" will apply from your next session.`
+        ? `"${template.name}" will apply from your next round.`
         : `Using "${template.name}".`
     );
     navigate('/timer');
@@ -97,10 +97,10 @@ export function TemplatesPage() {
                 )}
               >
                 <div className="mb-3 flex items-start justify-between gap-2">
-                  <h2 className="min-w-0 break-words pt-2 font-semibold text-text-base">
+                  <h2 className="min-w-0 pt-2 font-semibold text-text-base [overflow-wrap:anywhere]">
                     {template.name}
                     {active && (
-                      <span className="ml-2 rounded bg-brand-alpha px-1.5 py-0.5 align-middle text-xs font-semibold text-brand-text">
+                      <span className="ml-2 whitespace-nowrap rounded bg-brand-alpha px-1.5 py-0.5 align-middle text-xs font-semibold text-brand-text">
                         In use
                       </span>
                     )}
@@ -143,12 +143,12 @@ export function TemplatesPage() {
                 </dl>
                 <p className="-mt-2 mb-4 text-sm text-text-sub">
                   Long break after every {template.long_break_after_n} focus{' '}
-                  {template.long_break_after_n === 1 ? 'phase' : 'phases'}
+                  {template.long_break_after_n === 1 ? 'session' : 'sessions'}
                 </p>
 
                 <div className="mt-auto flex items-center justify-between gap-3">
                   <span className="text-xs text-text-sub">
-                    {formatDuration(sessionLengthSeconds(template))} per session
+                    {formatDuration(sessionLengthSeconds(template))} per round
                   </span>
                   {/* The active template shows a readable status, not a faded disabled button. */}
                   {active ? (

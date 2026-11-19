@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { rovingKeyDown } from '@/lib/roving';
+import { Segmented } from '@/components/ui/Segmented';
 import { cn } from '@/lib/cn';
 import type { Granularity } from '@/lib/period';
 
@@ -44,7 +44,7 @@ export function PeriodHeader({
         <button
           type="button"
           onClick={onPrev}
-          className="flex h-11 w-11 items-center justify-center rounded-md text-text-sub transition-colors hover:bg-bg-secondary hover:text-text-base"
+          className="flex h-11 w-11 items-center sm:-ml-3 justify-center rounded-md text-text-sub transition-colors hover:bg-bg-secondary hover:text-text-base"
           aria-label={`Previous ${granularity}`}
         >
           <ChevronLeft className="h-5 w-5" />
@@ -75,31 +75,14 @@ export function PeriodHeader({
         )}
       </div>
 
-      <div
-        role="radiogroup"
+      {/* Phones: the periods take a full row as equal thirds. */}
+      <Segmented
         aria-label="Period"
-        className="grid w-full grid-cols-3 overflow-hidden rounded-md border border-border-input sm:flex sm:w-auto"
-      >
-        {OPTIONS.map((opt) => (
-          <button
-            key={opt.value}
-            type="button"
-            role="radio"
-            aria-checked={granularity === opt.value}
-            tabIndex={granularity === opt.value ? 0 : -1}
-            onKeyDown={rovingKeyDown}
-            onClick={() => onGranularityChange(opt.value)}
-            className={cn(
-              'min-h-11 px-4 text-sm font-medium transition-colors',
-              granularity === opt.value
-                ? 'bg-brand-solid text-white'
-                : 'text-text-sub hover:bg-bg-secondary hover:text-text-base'
-            )}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
+        options={OPTIONS}
+        value={granularity}
+        onChange={onGranularityChange}
+        className="grid w-full grid-cols-3 sm:flex sm:w-auto"
+      />
     </div>
   );
 }
