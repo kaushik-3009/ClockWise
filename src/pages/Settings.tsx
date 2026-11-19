@@ -29,7 +29,7 @@ import { Switch } from '@/components/ui/Switch';
 import { cn } from '@/lib/cn';
 import type { TimerSettings } from '@/types';
 import { PRESET_COLORS } from '@/lib/constants';
-import { CHECKOUT_URLS, accentAllowed } from '@/lib/plan';
+import { accentAllowed } from '@/lib/plan';
 import { usePlan } from '@/hooks/usePlan';
 
 function Section({
@@ -207,7 +207,7 @@ function Segmented<T extends string>({
 export function SettingsPage() {
   usePageTitle('Settings');
   const navigate = useNavigate();
-  const { isPro, source, expiresAt, paywallEnabled } = usePlan();
+  const { isPro, source, expiresAt, paywallEnabled, manageUrl } = usePlan();
   const { user, logOut, resetPassword } = useAuth();
   const { settings, saveSettings } = useSettings();
   const theme = useUiStore((s) => s.theme);
@@ -553,8 +553,8 @@ export function SettingsPage() {
                 </span>
               )}
             </p>
-            {source === 'subscription' && CHECKOUT_URLS.manage ? (
-              <a href={CHECKOUT_URLS.manage} className="btn-secondary">
+            {source === 'subscription' && manageUrl ? (
+              <a href={manageUrl} className="btn-secondary" target="_blank" rel="noreferrer">
                 Manage subscription
               </a>
             ) : !isPro || source === 'launch_grant' ? (

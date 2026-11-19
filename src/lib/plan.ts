@@ -33,16 +33,29 @@ export const PRICES = {
   lifetime: { amount: 24, label: '$24 once' },
 } as const;
 
-/** Checkout links from the payment provider, with `{uid}` where the account id goes. */
+/**
+ * Checkout links from the payment provider (Lemon Squeezy), with `{uid}` where
+ * the account id goes and optionally `{email}` to prefill it, e.g.
+ * https://STORE.lemonsqueezy.com/buy/VARIANT?checkout[custom][user_id]={uid}&checkout[email]={email}
+ * The webhook (functions/) reads the account id back from the custom data.
+ */
 export const CHECKOUT_URLS = {
   yearly: import.meta.env.VITE_CHECKOUT_URL_YEARLY as string | undefined,
   lifetime: import.meta.env.VITE_CHECKOUT_URL_LIFETIME as string | undefined,
   manage: import.meta.env.VITE_MANAGE_SUBSCRIPTION_URL as string | undefined,
 };
 
-export function checkoutUrl(template: string | undefined, uid: string): string | null {
+export function checkoutUrl(
+  template: string | undefined,
+  uid: string,
+  email?: string | null
+): string | null {
   if (!template) return null;
-  return template.split('{uid}').join(encodeURIComponent(uid));
+  return template
+    .split('{uid}')
+    .join(encodeURIComponent(uid))
+    .split('{email}')
+    .join(encodeURIComponent(email ?? ''));
 }
 
 /**
@@ -54,6 +67,8 @@ export interface Entitlement {
   source: 'subscription' | 'lifetime' | 'grant';
   /** Epoch ms; null = no end (lifetime). */
   expires_at: number | null;
+  /** The provider's customer portal for this subscriber (manage billing, cancel). */
+  manage_url: string | null;
 }
 
 export function parseEntitlement(data: unknown): Entitlement | null {
@@ -66,7 +81,14 @@ export function parseEntitlement(data: unknown): Entitlement | null {
       : 'subscription';
   const expires =
     typeof d.expires_at === 'number' && Number.isFinite(d.expires_at) ? d.expires_at : null;
-  return { plan: 'pro', source, expires_at: source === 'lifetime' ? null : expires };
+  const manage =
+    typeof d.manage_url === 'string' && d.manage_url.startsWith('https://') ? d.manage_url : null;
+  return {
+    plan: 'pro',
+    source,
+    expires_at: source === 'lifetime' ? null : expires,
+    manage_url: manage,
+  };
 }
 
 export interface PlanState {

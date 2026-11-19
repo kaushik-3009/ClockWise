@@ -47,8 +47,8 @@ export function UpgradePage() {
   usePageTitle('ClockWise Pro');
   const { user } = useAuth();
   const plan = usePlan();
-  const yearly = user ? checkoutUrl(CHECKOUT_URLS.yearly, user.uid) : null;
-  const lifetime = user ? checkoutUrl(CHECKOUT_URLS.lifetime, user.uid) : null;
+  const yearly = user ? checkoutUrl(CHECKOUT_URLS.yearly, user.uid, user.email) : null;
+  const lifetime = user ? checkoutUrl(CHECKOUT_URLS.lifetime, user.uid, user.email) : null;
 
   return (
     <div className="mx-auto w-full max-w-[900px] px-4 py-6 sm:px-6 lg:p-12">

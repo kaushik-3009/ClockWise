@@ -68,7 +68,14 @@ describe('parseEntitlement', () => {
       plan: 'pro',
       source: 'subscription',
       expires_at: null,
+      manage_url: null,
     });
+    expect(
+      parseEntitlement({ plan: 'pro', manage_url: 'https://store.example/billing' })?.manage_url
+    ).toBe('https://store.example/billing');
+    expect(parseEntitlement({ plan: 'pro', manage_url: 'javascript:alert(1)' })?.manage_url).toBe(
+      null
+    );
   });
 });
 
@@ -88,5 +95,8 @@ describe('limits and checkout', () => {
       'https://pay.example/c?ref=a%20b'
     );
     expect(checkoutUrl(undefined, 'x')).toBeNull();
+    expect(
+      checkoutUrl('https://s.example/buy/1?c[uid]={uid}&c[email]={email}', 'u1', 'a+b@x.dev')
+    ).toBe('https://s.example/buy/1?c[uid]=u1&c[email]=a%2Bb%40x.dev');
   });
 });
