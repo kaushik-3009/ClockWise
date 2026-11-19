@@ -11,7 +11,7 @@ import { useSettings } from '@/hooks/useSettings';
 import { useAuth } from '@/lib/useAuth';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { useUiStore, type ThemePreference } from '@/stores/uiStore';
-import { clearUserData, deleteAllUserData, seedUserDemoData } from '@/db/seed';
+import { clearUserData, deleteAllUserData, demoSeedSettled, seedUserDemoData } from '@/db/seed';
 import {
   exportData,
   downloadExport,
@@ -281,6 +281,8 @@ export function SettingsPage() {
     }
     setBusy(danger);
     try {
+      // Demo data still being written after sign-up would land after the wipe.
+      await demoSeedSettled();
       if (danger === 'clear') {
         await clearUserData(user.uid);
         toast.success('All your data was deleted.');
