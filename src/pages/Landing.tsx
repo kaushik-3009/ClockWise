@@ -30,7 +30,7 @@ const HEAT_CELLS = Array.from({ length: 140 }, (_, i) => {
 
 function HeatmapMock() {
   return (
-    <div className="mt-8 grid max-w-[400px] grid-cols-20 gap-[3px]" aria-hidden="true">
+    <div className="mt-8 grid w-full grid-cols-20 gap-[3px]" aria-hidden="true">
       {HEAT_CELLS.map((level, i) => (
         <div
           key={i}
@@ -80,10 +80,7 @@ export function LandingPage() {
             >
               Log in
             </Link>
-            <Link
-              to="/signup"
-              className="flex min-h-11 items-center rounded-lg bg-brand-solid px-4 text-sm font-semibold text-white hover:brightness-90"
-            >
+            <Link to="/signup" className="btn-primary">
               Get started
             </Link>
           </div>
@@ -305,6 +302,8 @@ const PRO_FEATURES = [
   'Streaks and heatmap across your whole history',
   'Unlimited custom timer templates',
   'All ambient sounds and accent colours',
+  'New Pro features as they ship',
+  'Support an independent, ad-free app',
 ];
 
 function PlanCard({

@@ -258,7 +258,9 @@ export function SettingsPage() {
       toast.error(
         err instanceof SyntaxError
           ? 'That file isn’t valid JSON.'
-          : 'That file couldn’t be imported. Make sure it’s a ClockWise export.'
+          : err instanceof Error && err.message.startsWith('Unsupported export version')
+            ? 'That export is from a version of ClockWise this app can’t read.'
+            : 'That file couldn’t be imported. Make sure it’s a ClockWise export.'
       );
     } finally {
       setBusy(null);
@@ -522,11 +524,11 @@ export function SettingsPage() {
             if (file) void runImport(file);
           }}
         />
-        <div className="flex flex-col gap-2 border-t border-border-base pt-4 sm:flex-row">
-          <button type="button" className="btn-secondary flex-1" onClick={() => setDanger('seed')}>
+        <div className="grid grid-cols-1 gap-2 border-t border-border-base pt-4 sm:grid-cols-3">
+          <button type="button" className="btn-secondary" onClick={() => setDanger('seed')}>
             Load demo data
           </button>
-          <button type="button" className="btn-danger flex-1" onClick={() => setDanger('clear')}>
+          <button type="button" className="btn-danger" onClick={() => setDanger('clear')}>
             Delete all data
           </button>
         </div>

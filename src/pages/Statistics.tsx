@@ -329,7 +329,7 @@ export function StatisticsPage() {
               </p>
             ) : (
               <>
-                <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
                   <FocusTimeChart
                     data={buckets}
                     highlightDay={highlight}
@@ -343,7 +343,7 @@ export function StatisticsPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
                   <SessionsChart
                     data={buckets}
                     highlightDay={highlight}

@@ -44,7 +44,7 @@ export function PeriodHeader({
         <button
           type="button"
           onClick={onPrev}
-          className="flex h-11 w-11 items-center justify-center rounded-md text-text-sub transition-colors hover:bg-bg-secondary hover:text-text-base"
+          className="flex h-11 w-11 items-center sm:-ml-3 justify-center rounded-md text-text-sub transition-colors hover:bg-bg-secondary hover:text-text-base"
           aria-label={`Previous ${granularity}`}
         >
           <ChevronLeft className="h-5 w-5" />

@@ -10,8 +10,10 @@
   --color-brand-alpha: color-mix(in srgb, var(--color-brand) 15%, transparent);
   /* Darker shade for white-on-brand fills and brand-coloured text: the raw accent
      (#E8521A) only reaches 3.7:1 against white, below WCAG AA for text. */
-  --color-brand-solid: var(--brand-solid, color-mix(in srgb, var(--color-brand) 76%, black));
-  --color-brand-text: var(--brand-text-light, color-mix(in srgb, var(--color-brand) 76%, black));
+  /* Fallbacks are brandShades('#E8521A') (src/lib/color.ts), so logged-out pages
+     match the app; the app overrides them for the chosen accent. */
+  --color-brand-solid: var(--brand-solid, #cc4817);
+  --color-brand-text: var(--brand-text-light, #b54014);
 
   /* ── Backgrounds ──────────────────────── */
   --bg-primary: #ffffff;
@@ -113,7 +115,7 @@
   --text-primary: #f5f5f5;
   --text-secondary: #bbbbbb;
   --text-muted: #a3a3a3;
-  --color-brand-text: var(--brand-text-dark, color-mix(in srgb, var(--color-brand) 70%, white));
+  --color-brand-text: var(--brand-text-dark, #ec6e3f);
   --color-success-text: #6ee7a0;
   --color-warning-text: #fbbf24;
   --color-error-text: #fca5a5;
@@ -294,6 +296,16 @@ a {
 @layer components {
   .field {
     @apply h-11 w-full rounded-md border border-border-input bg-bg-secondary px-3.5 text-sm text-text-base outline-none transition-colors placeholder:text-text-muted focus:border-brand focus:ring-2 focus:ring-brand-alpha;
+  }
+  /* Selects get the same chevron, inset and padding everywhere (the native
+     arrow sits flush against the edge and differs per browser). */
+  select.field {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    background-size: 1rem;
   }
   .field[aria-invalid='true'] {
     @apply border-error-text focus:border-error-text;

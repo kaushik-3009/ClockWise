@@ -44,7 +44,7 @@ export function StreakHeroCard({ streak, longest, lastWeek, className }: StreakH
             className={cn(
               'flex flex-col items-center gap-1 rounded-md py-2 text-xs font-bold',
               d.active ? 'bg-brand-solid text-white' : 'bg-bg-tertiary text-text-sub',
-              d.isToday && 'ring-2 ring-text-base ring-offset-1 ring-offset-brand-light'
+              d.isToday && 'ring-2 ring-inset ring-text-base'
             )}
           >
             <span aria-hidden="true">{d.label}</span>
