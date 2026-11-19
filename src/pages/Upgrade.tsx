@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Check, Minus, Sparkles } from 'lucide-react';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { usePlan } from '@/hooks/usePlan';
@@ -127,6 +128,15 @@ export function UpgradePage() {
 
       <p className="mt-4 text-xs text-text-sub">
         Your data is always yours: exporting it stays free, and nothing is deleted if Pro ends.
+        Payments are handled by Lemon Squeezy, our merchant of record; prices may include sales tax
+        or VAT where you live.{' '}
+        <Link to="/terms" className="underline">
+          Terms
+        </Link>{' '}
+        ·{' '}
+        <Link to="/refunds" className="underline">
+          14-day refunds
+        </Link>
       </p>
     </div>
   );

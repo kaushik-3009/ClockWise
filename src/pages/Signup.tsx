@@ -130,6 +130,17 @@ export function SignupPage() {
         <button type="submit" disabled={submitting} className="btn-primary h-12 w-full">
           {submitting ? 'Creating account…' : 'Create account'}
         </button>
+        <p className="text-center text-xs text-text-sub">
+          By creating an account you agree to the{' '}
+          <Link to="/terms" className="text-brand-text underline underline-offset-2">
+            Terms
+          </Link>{' '}
+          and{' '}
+          <Link to="/privacy" className="text-brand-text underline underline-offset-2">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </form>
     </AuthCard>
   );

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Layers, Clock, BarChart3, Music2, RefreshCw, LayoutGrid } from 'lucide-react';
+import { LegalLinks } from '@/pages/Legal';
 import { Logo } from '@/components/brand/Logo';
 import { usePageTitle } from '@/hooks/usePageTitle';
 
@@ -257,6 +258,7 @@ export function LandingPage() {
       <footer className="safe-bottom flex flex-col items-center gap-2 px-6 py-8 text-center text-sm text-text-sub">
         <Logo size="sm" />
         <span>Free and ad-free. Your data is yours — export it any time.</span>
+        <LegalLinks />
       </footer>
     </div>
   );

@@ -508,3 +508,10 @@ a {
     outline-offset: -2px;
   }
 }
+
+/* Links inside the policy pages' running text. */
+.legal a {
+  color: var(--color-brand-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

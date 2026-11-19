@@ -9,4 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_CHECKOUT_URL_YEARLY?: string;
   readonly VITE_CHECKOUT_URL_LIFETIME?: string;
   readonly VITE_MANAGE_SUBSCRIPTION_URL?: string;
+  /** Shown in the Terms / Privacy / Refund pages. */
+  readonly VITE_LEGAL_NAME?: string;
+  readonly VITE_LEGAL_EMAIL?: string;
+  readonly VITE_LEGAL_JURISDICTION?: string;
 }
