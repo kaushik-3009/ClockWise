@@ -22,6 +22,7 @@ import {
 } from '@/lib/stats';
 import { computeCurrentStreak, computeLongestStreak } from '@/lib/streaks';
 import { periodFor, previousPeriod } from '@/lib/period';
+import { PageFrame } from '@/components/layout/PageFrame';
 
 export function StreaksPage() {
   usePageTitle('Streaks');
@@ -73,15 +74,15 @@ export function StreaksPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:p-12">
+      <PageFrame>
         <h1 className="sr-only">Streaks</h1>
         <ChartSkeleton />
-      </div>
+      </PageFrame>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:p-12">
+    <PageFrame>
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-text-base">Streaks</h1>
         <p className="text-sm text-text-sub">
@@ -91,7 +92,7 @@ export function StreaksPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="order-2 flex min-w-0 flex-col gap-4 lg:order-1">
-          <section className="rounded-2xl border border-border-base bg-bg-card p-4 sm:p-6">
+          <section className="rounded-lg border border-border-base bg-bg-card p-4 sm:p-5">
             <HeatmapCalendar />
           </section>
         </div>
@@ -108,7 +109,11 @@ export function StreaksPage() {
                 label: 'Active days this month',
                 value: `${activeThisMonth.active} of ${activeThisMonth.total}`,
               },
-              { label: 'Focus this month', value: formatDuration(month.stats.focus_seconds) },
+              {
+                label: 'Focus this month',
+                value: formatDuration(month.stats.focus_seconds),
+                note: <DeltaBadge delta={month.delta} comparedTo="this point last month" />,
+              },
               { label: `Best month${scope}`, value: bestMonth.name },
               {
                 label: isPro ? 'Strongest weekday (all time)' : 'Strongest weekday this year',
@@ -117,20 +122,17 @@ export function StreaksPage() {
             ]}
           />
           {!isPro && (
-            <p className="flex items-center gap-2 px-1 text-xs text-text-sub">
+            <p className="flex items-center gap-2 px-4 text-xs text-text-sub">
               All-time records and earlier years are in <ProBadge />
             </p>
           )}
           {summariesBuilding && (
-            <p className="px-1 text-xs text-text-muted">
+            <p className="px-4 text-xs text-text-muted">
               Adding up your older history… all-time figures will update in a moment.
             </p>
           )}
-          <p className="px-1 text-xs font-semibold">
-            Focus this month: <DeltaBadge delta={month.delta} comparedTo="this point last month" />
-          </p>
         </div>
       </div>
-    </div>
+    </PageFrame>
   );
 }

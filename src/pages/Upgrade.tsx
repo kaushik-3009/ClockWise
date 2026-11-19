@@ -5,6 +5,7 @@ import { usePlan } from '@/hooks/usePlan';
 import { useAuth } from '@/lib/useAuth';
 import { CHECKOUT_URLS, FREE_LIMITS, PRICES, checkoutUrl } from '@/lib/plan';
 import { formatDate } from '@/lib/time';
+import { PageFrame } from '@/components/layout/PageFrame';
 
 const ROWS: { feature: string; free: string | boolean; pro: string | boolean }[] = [
   { feature: 'Timer, projects and tasks', free: true, pro: true },
@@ -52,7 +53,7 @@ export function UpgradePage() {
   const lifetime = user ? checkoutUrl(CHECKOUT_URLS.lifetime, user.uid, user.email) : null;
 
   return (
-    <div className="mx-auto w-full max-w-[900px] px-4 py-6 sm:px-6 lg:p-12">
+    <PageFrame width="narrow">
       <div className="mb-6">
         <h1 className="flex items-center gap-2 text-2xl font-semibold text-text-base">
           <Sparkles className="h-5 w-5 text-brand-text" aria-hidden="true" />
@@ -94,15 +95,15 @@ export function UpgradePage() {
           <caption className="sr-only">What Free and Pro include</caption>
           <thead className="bg-bg-secondary text-left text-text-sub">
             <tr>
-              <th scope="col" className="px-4 py-3 font-medium">
+              <th scope="col" className="px-3 py-3 sm:px-4 font-medium">
                 Feature
               </th>
-              <th scope="col" className="w-28 px-4 py-3 text-center font-medium sm:w-36">
+              <th scope="col" className="w-24 px-3 py-3 sm:px-4 text-center font-medium sm:w-44">
                 Free
               </th>
               <th
                 scope="col"
-                className="w-28 px-4 py-3 text-center font-medium text-brand-text sm:w-36"
+                className="w-24 px-3 py-3 sm:px-4 text-center font-medium text-brand-text sm:w-44"
               >
                 Pro
               </th>
@@ -111,13 +112,13 @@ export function UpgradePage() {
           <tbody>
             {ROWS.map((row) => (
               <tr key={row.feature} className="border-t border-border-base text-text-base">
-                <th scope="row" className="px-4 py-3 text-left font-normal">
+                <th scope="row" className="px-3 py-3 sm:px-4 text-left font-normal">
                   {row.feature}
                 </th>
-                <td className="px-4 py-3 text-center">
+                <td className="px-3 py-3 sm:px-4 text-center">
                   <Cell value={row.free} />
                 </td>
-                <td className="px-4 py-3 text-center font-medium">
+                <td className="px-3 py-3 sm:px-4 text-center font-medium">
                   <Cell value={row.pro} />
                 </td>
               </tr>
@@ -138,7 +139,7 @@ export function UpgradePage() {
           14-day refunds
         </Link>
       </p>
-    </div>
+    </PageFrame>
   );
 }
 
@@ -159,8 +160,8 @@ function PriceCard({
     <div
       className={
         primary
-          ? 'flex flex-col gap-2 rounded-2xl border-2 border-brand bg-bg-card p-5'
-          : 'flex flex-col gap-2 rounded-2xl border border-border-base bg-bg-card p-5'
+          ? 'flex flex-col gap-2 rounded-lg border-2 border-brand bg-bg-card p-5'
+          : 'flex flex-col gap-2 rounded-lg border border-border-base bg-bg-card p-5'
       }
     >
       <h2 className="text-sm font-semibold text-text-sub">{title}</h2>

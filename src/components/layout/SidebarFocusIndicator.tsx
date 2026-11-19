@@ -30,7 +30,7 @@ export function SidebarFocusIndicator({ className }: SidebarFocusIndicatorProps)
     <Link
       to="/timer"
       className={cn(
-        'inline-flex h-9 items-center gap-2 rounded-pill border border-border-base bg-bg-secondary px-3 text-sm text-text-sub transition-colors hover:border-border-strong',
+        'inline-flex h-9 items-center gap-2 rounded-pill border [@media(pointer:coarse)]:h-11 border-border-base bg-bg-secondary px-3 text-sm text-text-sub transition-colors hover:border-border-strong',
         className
       )}
       title={displayText}

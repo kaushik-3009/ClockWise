@@ -16,19 +16,22 @@ export function ModeHeader({ phaseType, className = '' }: ModeHeaderProps) {
 
   return (
     <div className={`flex flex-col items-center gap-2 ${className}`}>
-      <div className="flex items-center gap-4 text-text-base">
-        <span className="h-px w-8 bg-border-strong sm:w-14" aria-hidden="true" />
+      <div className="flex max-w-full items-center gap-4 text-text-base [@media(max-height:500px)]:gap-3">
+        <span className="h-px w-8 min-w-3 shrink bg-border-strong sm:w-14" aria-hidden="true" />
         <span
-          className="h-2.5 w-2.5 rounded-full bg-brand shadow-[0_0_0_5px_var(--color-brand-alpha)]"
+          className="h-2.5 w-2.5 shrink-0 rounded-full bg-brand shadow-[0_0_0_5px_var(--color-brand-alpha)]"
           aria-hidden="true"
         />
-        <span className="text-lg font-bold uppercase tracking-[0.18em] sm:text-xl 3xl:text-2xl">
+        <span className="-mr-[0.18em] whitespace-nowrap text-lg font-bold uppercase tracking-[0.18em] sm:text-xl 3xl:text-2xl [@media(max-height:500px)]:text-lg">
           {mode.title}
         </span>
-        <span className="h-px w-8 bg-border-strong sm:w-14" aria-hidden="true" />
+        {/* Mirrors the dot, so the title sits exactly in the centre. */}
+        <span className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+        <span className="h-px w-8 min-w-3 shrink bg-border-strong sm:w-14" aria-hidden="true" />
       </div>
-      {/* Always rendered so switching phases doesn't shift the layout. */}
-      <span className="text-xs font-medium uppercase tracking-[0.14em] text-text-sub 3xl:text-sm [@media(max-height:500px)]:hidden">
+      {/* Always rendered so switching phases doesn't shift the layout. Hidden on short
+          screens, where the height is needed for the dial and the controls. */}
+      <span className="text-xs font-medium uppercase tracking-[0.12em] text-text-sub 3xl:text-sm [@media(max-height:740px)]:hidden">
         {mode.subtitle}
       </span>
     </div>

@@ -15,7 +15,7 @@ export function ProUpsell({
   return (
     <section
       className={cn(
-        'flex flex-col items-center gap-3 rounded-2xl border border-border-base bg-bg-card px-6 py-10 text-center',
+        'flex flex-col items-center gap-3 rounded-lg border border-border-base bg-bg-card px-6 py-10 text-center',
         className
       )}
     >

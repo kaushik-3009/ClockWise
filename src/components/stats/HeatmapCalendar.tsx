@@ -244,9 +244,12 @@ export function HeatmapCalendar() {
 
   const dayNamesShort = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-  const handleCellEnter = (day: { date: string; focusSeconds: number }, e: React.MouseEvent) => {
+  const handleCellEnter = (
+    day: { date: string; focusSeconds: number },
+    e: React.SyntheticEvent<HTMLElement>
+  ) => {
     if (!day.date) return;
-    const rect = (e.target as HTMLElement).getBoundingClientRect();
+    const rect = e.currentTarget.getBoundingClientRect();
     setHoveredCell({
       date: day.date,
       seconds: day.focusSeconds,
@@ -316,7 +319,7 @@ export function HeatmapCalendar() {
             value={currentMonth.getFullYear()}
             onChange={(e) => setYear(Number(e.target.value))}
             aria-label="Year"
-            className="field h-11 w-auto px-2"
+            className="field h-11 w-auto pr-8"
           >
             {years.map((y) => (
               <option key={y} value={y}>
@@ -326,7 +329,8 @@ export function HeatmapCalendar() {
           </select>
 
           {viewMode === 'month' && (
-            <>
+            // Its own group, so the arrows stay either side of the month when the header wraps.
+            <div className="flex w-full items-center justify-between sm:w-auto">
               <button
                 type="button"
                 onClick={prevMonth}
@@ -353,7 +357,7 @@ export function HeatmapCalendar() {
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
-            </>
+            </div>
           )}
         </div>
       </div>
@@ -383,6 +387,8 @@ export function HeatmapCalendar() {
                 }
                 onMouseEnter={(e) => handleCellEnter(day, e)}
                 onMouseLeave={handleCellLeave}
+                onFocus={(e) => handleCellEnter(day, e)}
+                onBlur={handleCellLeave}
                 onClick={() => handleCellClick(day)}
                 className={cn(
                   'aspect-square rounded-md transition-all duration-fast flex items-center justify-center text-xs font-semibold',
@@ -433,7 +439,7 @@ export function HeatmapCalendar() {
                     {label && (
                       <span
                         className={cn(
-                          'text-2xs leading-none',
+                          'text-xs leading-none',
                           label === MONTH_SHORT[now.getMonth()] &&
                             yearData.year === now.getFullYear()
                             ? 'text-brand-text font-semibold'
@@ -471,7 +477,7 @@ export function HeatmapCalendar() {
                       onMouseLeave={handleCellLeave}
                       onClick={() => handleCellClick(day)}
                       className={cn(
-                        'aspect-square rounded-sm transition-all duration-fast',
+                        'aspect-square rounded-[2px] transition-all duration-fast',
                         day.isPadding
                           ? 'bg-transparent cursor-default'
                           : 'cursor-pointer hover:scale-125',
@@ -492,7 +498,7 @@ export function HeatmapCalendar() {
         <span className="text-xs text-text-sub font-medium">Less focus</span>
         <div className="flex items-center gap-1.5">
           {HEATMAP_GREEN.map((color, i) => (
-            <div key={i} className="w-3 h-3 rounded-sm" style={{ backgroundColor: color }} />
+            <div key={i} className="h-3 w-3 rounded-[3px]" style={{ backgroundColor: color }} />
           ))}
         </div>
         <span className="text-xs text-text-sub font-medium">More focus</span>
@@ -504,12 +510,18 @@ export function HeatmapCalendar() {
           className="fixed z-50 px-2.5 py-1.5 rounded-md bg-bg-card border border-border-base shadow-modal text-xs pointer-events-none"
           style={{
             left: hoveredCell.x,
-            top: hoveredCell.y - 44,
+            // Clear of the cell, so its own number stays visible.
+            top: hoveredCell.y - 56,
             transform: 'translateX(-50%)',
           }}
         >
           <p className="font-medium text-text-base">{cellLabel(hoveredCell.date)}</p>
-          <p className="text-text-sub">{formatDuration(hoveredCell.seconds)} focused</p>
+          <p className="text-text-sub">
+            {hoveredCell.seconds > 0 && hoveredCell.seconds < 60
+              ? '<1m'
+              : formatDuration(hoveredCell.seconds)}{' '}
+            focused
+          </p>
         </div>
       )}
     </div>

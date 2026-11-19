@@ -14,6 +14,7 @@ import { matchesTemplate, sessionLengthSeconds } from '@/lib/phases';
 import { formatDuration } from '@/lib/time';
 import { cn } from '@/lib/cn';
 import type { TimerTemplate } from '@/types';
+import { PageFrame } from '@/components/layout/PageFrame';
 
 const iconBtn =
   'flex h-11 w-11 items-center justify-center rounded-full text-text-sub transition-colors';
@@ -62,7 +63,7 @@ export function TemplatesPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:p-12">
+    <PageFrame width="medium">
       <div className="mb-6 flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-text-base">Templates</h1>
@@ -149,15 +150,22 @@ export function TemplatesPage() {
                   <span className="text-xs text-text-sub">
                     {formatDuration(sessionLengthSeconds(template))} per session
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => handleApply(template)}
-                    disabled={active}
-                    className="btn-secondary"
-                  >
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                    {active ? 'In use' : 'Use this'}
-                  </button>
+                  {/* The active template shows a readable status, not a faded disabled button. */}
+                  {active ? (
+                    <span className="inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-semibold text-brand-text">
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                      Current timer
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleApply(template)}
+                      className="btn-secondary"
+                    >
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                      Use this
+                    </button>
+                  )}
                 </div>
               </li>
             );
@@ -207,6 +215,6 @@ export function TemplatesPage() {
         confirmLabel="Delete"
         variant="danger"
       />
-    </div>
+    </PageFrame>
   );
 }

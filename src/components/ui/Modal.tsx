@@ -96,8 +96,20 @@ export function Modal({ open, onClose, title, children, className, footer }: Mod
       }
     };
 
+    // Keep the focused field in view inside the scrolling body, also when the
+    // on-screen keyboard shrinks the viewport after the field took focus.
+    const revealFocused = () => {
+      const el = document.activeElement as HTMLElement | null;
+      if (el && el !== panel && panel.contains(el)) el.scrollIntoView?.({ block: 'nearest' });
+    };
+    const vv = window.visualViewport;
+    panel.addEventListener('focusin', revealFocused);
+    vv?.addEventListener('resize', revealFocused);
+
     document.addEventListener('keydown', handleKeyDown);
     return () => {
+      panel.removeEventListener('focusin', revealFocused);
+      vv?.removeEventListener('resize', revealFocused);
       document.removeEventListener('keydown', handleKeyDown);
       unlockScroll();
       // Return focus to whatever opened the dialog.
@@ -127,14 +139,18 @@ export function Modal({ open, onClose, title, children, className, footer }: Mod
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          'modal-panel relative flex w-full max-w-[480px] flex-col bg-bg-card outline-none',
+          'modal-panel relative flex w-full max-w-[480px] flex-col bg-bg-card shadow-modal outline-none',
           'rounded-t-2xl sm:rounded-lg',
           'animate-[slideUp_200ms_cubic-bezier(0.34,1.56,0.64,1)]',
           className
         )}
       >
-        <div className="flex shrink-0 items-center justify-between gap-4 px-5 pb-3 pt-5 sm:px-7 sm:pt-6">
-          <h2 id={titleId} className="text-lg font-bold text-text-base">
+        {/* Short screens (landscape phone, keyboard up): a slimmer header leaves room for the body. */}
+        <div className="flex shrink-0 items-center justify-between gap-4 px-5 pb-3 pt-5 sm:px-7 sm:pt-6 [@media(max-height:500px)]:pb-1 [@media(max-height:500px)]:pt-1.5">
+          <h2
+            id={titleId}
+            className="text-lg font-bold text-text-base [@media(max-height:500px)]:text-base"
+          >
             {title}
           </h2>
           <button
@@ -146,11 +162,13 @@ export function Modal({ open, onClose, title, children, className, footer }: Mod
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="themed-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-7 sm:pb-7">
+        <div className="themed-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-1 sm:px-7 sm:pb-7">
           {children}
         </div>
         {footer && (
-          <div className="shrink-0 border-t border-border-base px-5 py-4 sm:px-7">{footer}</div>
+          <div className="shrink-0 border-t border-border-base px-5 py-4 sm:px-7 [@media(max-height:500px)]:py-2.5">
+            {footer}
+          </div>
         )}
       </div>
     </div>,

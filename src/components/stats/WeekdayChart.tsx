@@ -1,4 +1,5 @@
 import { cn } from '@/lib/cn';
+import { formatDuration } from '@/lib/time';
 
 interface WeekdayData {
   name: string;
@@ -32,48 +33,38 @@ export function WeekdayChart({ data, insight, className }: WeekdayChartProps) {
       <div className="flex items-center justify-between mb-4">
         <div>
           <h2 className="text-md font-semibold text-text-base">Productivity by weekday</h2>
-          <p className="text-sm text-text-sub mt-0.5">Focus hours across the week</p>
+          <p className="text-xs text-text-sub mt-0.5">Focus time across the week</p>
         </div>
       </div>
 
       {data.every((d) => d.seconds === 0) ? (
-        <p className="text-sm text-text-muted text-center py-4">No focus data for this period</p>
+        <div className="flex h-[220px] items-center justify-center text-sm text-text-muted">
+          No focus data for this period
+        </div>
       ) : (
         <>
-          <div className="flex items-end gap-2 sm:gap-3 flex-1 min-h-[180px] pt-2">
+          <div className="flex min-h-[180px] flex-1 items-end gap-1.5 pt-2 sm:gap-3">
             {MONDAY_FIRST.map((i) => {
               const day = data[i];
               const pct = (day.seconds / max) * 100;
-              const hours = (day.seconds / 3600).toFixed(1);
               const isZero = day.seconds === 0;
               return (
                 <div
                   key={day.name}
-                  className="flex flex-col items-center gap-2 h-full flex-1 justify-end"
+                  className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"
                 >
-                  <span className="text-xs font-bold text-text-sub tabular-nums">{hours}h</span>
-                  <div className="w-full flex-1 flex items-end rounded-2xl bg-[linear-gradient(180deg,var(--bg-secondary)_0%,var(--bg-tertiary)_100%)] border border-border-base p-1.5 min-h-[120px]">
+                  <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-text-sub">
+                    {isZero ? '–' : formatDuration(day.seconds)}
+                  </span>
+                  <div className="flex min-h-[120px] w-full flex-1 items-end rounded-md bg-bg-secondary">
                     <div
-                      className={cn(
-                        'w-full rounded-xl transition-all duration-slow min-h-[4px]',
-                        isZero
-                          ? 'bg-[repeating-linear-gradient(135deg,var(--bg-tertiary)_0_4px,var(--bg-secondary)_4px_8px)]'
-                          : ''
-                      )}
-                      style={{
-                        height: isZero ? '4px' : `${Math.max(pct, 4)}%`,
-                        ...(isZero
-                          ? {}
-                          : {
-                              background:
-                                'linear-gradient(180deg, color-mix(in srgb, var(--color-brand) 50%, white), var(--color-brand))',
-                            }),
-                      }}
+                      className={cn('w-full rounded-md', isZero ? 'bg-border-base' : 'bg-brand')}
+                      style={{ height: isZero ? '4px' : `${Math.max(pct, 4)}%` }}
                     />
                   </div>
                   <span
                     className={cn(
-                      'text-sm font-bold',
+                      'text-sm font-semibold',
                       shortNames[i] === bestDay.name && day.seconds > 0
                         ? 'text-text-base'
                         : 'text-text-sub'
@@ -87,7 +78,7 @@ export function WeekdayChart({ data, insight, className }: WeekdayChartProps) {
           </div>
 
           {insight && (
-            <div className="mt-4 p-3 rounded-xl bg-bg-secondary text-text-secondary text-sm font-medium leading-relaxed">
+            <div className="mt-4 p-3 rounded-md bg-bg-secondary text-text-sub text-sm font-medium leading-relaxed">
               {insight}
             </div>
           )}

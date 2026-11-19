@@ -40,7 +40,7 @@ const NAV_ITEMS = [
 
 const itemClass = (collapsed: boolean, active = false) =>
   cn(
-    'flex min-h-10 items-center gap-3 rounded-md px-3 text-sm transition-colors duration-fast',
+    'flex min-h-10 items-center gap-3 rounded-md px-3 text-sm transition-colors duration-fast [@media(pointer:coarse)]:min-h-11',
     active
       ? 'bg-brand-light font-semibold text-brand-text'
       : 'text-text-sub hover:bg-bg-secondary hover:text-text-base',
@@ -113,8 +113,13 @@ export function Sidebar() {
         <Logo size="md" withWordmark={!collapsed} />
       </Link>
 
-      {!collapsed && !onTimerPage && (
-        <div className="px-4 pb-4">
+      {/* On /timer the page has its own picker; the slot stays reserved so the
+          nav below doesn't jump when moving between pages. */}
+      {!collapsed && (
+        <div
+          className={onTimerPage ? 'invisible px-4 pb-4' : 'px-4 pb-4'}
+          aria-hidden={onTimerPage}
+        >
           <SidebarFocusIndicator className="w-full justify-start" />
         </div>
       )}

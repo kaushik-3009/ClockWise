@@ -30,12 +30,12 @@ export function FocusDistribution({
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-md font-semibold text-text-base">Focus distribution</h2>
-            <p className="text-sm text-text-sub mt-0.5">Ranked by time</p>
+            <p className="text-xs text-text-sub mt-0.5">Ranked by time</p>
           </div>
         </div>
-        <p className="text-sm text-text-muted text-center py-4">
+        <div className="flex h-[220px] items-center justify-center text-sm text-text-muted">
           No project focus data for this period
-        </p>
+        </div>
       </div>
     );
   }
@@ -45,7 +45,7 @@ export function FocusDistribution({
       <div className="flex items-center justify-between mb-5">
         <div>
           <h2 className="text-md font-semibold text-text-base">Focus distribution</h2>
-          <p className="text-sm text-text-sub mt-0.5">Ranked by time</p>
+          <p className="text-xs text-text-sub mt-0.5">Ranked by time</p>
         </div>
       </div>
 
@@ -55,13 +55,15 @@ export function FocusDistribution({
           return (
             <div key={item.key}>
               <div className="mb-1.5 flex items-center justify-between gap-3">
-                <span
-                  className="min-w-0 truncate text-sm font-bold text-text-base"
-                  title={item.name}
-                >
-                  {item.name}
+                <span className="flex min-w-0 items-baseline gap-2">
+                  <span className="shrink-0 text-xs font-semibold tabular-nums text-text-muted">
+                    {idx + 1}
+                  </span>
+                  <span className="truncate text-sm font-semibold text-text-base" title={item.name}>
+                    {item.name}
+                  </span>
                 </span>
-                <span className="shrink-0 text-sm font-bold tabular-nums text-text-sub">
+                <span className="shrink-0 text-sm font-semibold tabular-nums text-text-sub">
                   {formatDuration(item.seconds)} ·{' '}
                   <span className="text-text-muted">{item.pct}%</span>
                 </span>
@@ -77,33 +79,31 @@ export function FocusDistribution({
                     style={{ width: `${item.pct}%`, backgroundColor: color }}
                   />
                 </div>
-                <span className="w-8 shrink-0 whitespace-nowrap text-right text-sm font-bold tabular-nums text-text-sub">
-                  #{idx + 1}
-                </span>
               </div>
             </div>
           );
         })}
       </div>
 
-      {(topNShare !== undefined || weeklyTargetPct !== undefined) && (
-        <div className="grid grid-cols-2 gap-3 mt-5">
-          {topNShare !== undefined && (
-            <div className="p-4 rounded-2xl bg-bg-secondary border border-border-base">
-              <div className="text-sm font-bold text-text-sub uppercase tracking-wide mb-2">
+      {/* "Top 2 share" says nothing with two projects or fewer (it's always 100%). */}
+      {((topNShare !== undefined && items.length > 2) || weeklyTargetPct !== undefined) && (
+        <div className="mt-5 grid auto-cols-fr grid-flow-col gap-3">
+          {topNShare !== undefined && items.length > 2 && (
+            <div className="rounded-lg border border-border-base bg-bg-secondary p-4">
+              <div className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-text-sub">
                 Top 2 share
               </div>
-              <div className="text-2xl font-display font-bold text-text-base leading-none">
+              <div className="font-display text-2xl font-bold italic leading-none text-text-base">
                 {topNShare}%
               </div>
             </div>
           )}
           {weeklyTargetPct !== undefined && (
-            <div className="p-4 rounded-2xl bg-bg-secondary border border-border-base">
-              <div className="text-sm font-bold text-text-sub uppercase tracking-wide mb-2">
+            <div className="rounded-lg border border-border-base bg-bg-secondary p-4">
+              <div className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-text-sub">
                 Weekly target
               </div>
-              <div className="text-2xl font-display font-bold text-text-base leading-none">
+              <div className="font-display text-2xl font-bold italic leading-none text-text-base">
                 {weeklyTargetPct}%
               </div>
             </div>

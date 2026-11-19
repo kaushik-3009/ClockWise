@@ -115,7 +115,7 @@ export function TemplateForm({ open, template, onClose, onSave }: TemplateFormPr
                   value={values[f.key]}
                   onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
                   aria-invalid={parsed[f.key] === null}
-                  className="field pr-14 aria-[invalid=true]:border-error"
+                  className="field pr-14"
                 />
                 {f.suffix && (
                   <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-text-muted">

@@ -90,8 +90,9 @@ export function CartesianChart({
   const ticks = niceTicks(max, valueKind);
   const top = ticks[ticks.length - 1];
   const tickLabel = (t: number) => (valueKind === 'duration' ? formatAxisDuration(t) : String(t));
-  // Room for the widest y-axis label (e.g. "1h 20m").
-  const left = Math.max(...ticks.map((t) => tickLabel(t).length)) * 7 + 14;
+  // A fixed gutter (room for "1h 20m"), so charts stacked on a page share their
+  // plot edges and the same day lines up from one chart to the next.
+  const left = 56;
   const plotW = Math.max(1, width - left - PAD.right);
   const plotH = height - PAD.top - PAD.bottom;
   const y = (v: number) => PAD.top + plotH - (v / top) * plotH;
@@ -126,6 +127,8 @@ export function CartesianChart({
         aria-label={description}
         className="block touch-pan-y"
         onPointerMove={(e) => setHover(indexAt(e.clientX, e.currentTarget.getBoundingClientRect()))}
+        // A tap on a touch screen (no hover) shows the value too.
+        onPointerDown={(e) => setHover(indexAt(e.clientX, e.currentTarget.getBoundingClientRect()))}
         onPointerLeave={() => setHover(null)}
       >
         <defs>
@@ -248,8 +251,9 @@ export function CartesianChart({
         <div
           aria-hidden="true"
           className="pointer-events-none absolute top-0 z-10 min-w-[140px] rounded-lg border border-border-base bg-bg-card px-3 py-2 text-xs shadow-modal"
+          // Beside the hovered day, not over it, so the value it describes stays visible.
           style={{
-            left: Math.min(Math.max(tooltipX - 70, 0), Math.max(0, width - 160)),
+            left: tooltipX + 12 + 160 <= width ? tooltipX + 12 : Math.max(0, tooltipX - 12 - 160),
           }}
         >
           <p className="mb-1 font-medium text-text-base">{labels[hover]}</p>

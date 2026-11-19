@@ -3,6 +3,8 @@ import { cn } from '@/lib/cn';
 interface StatRow {
   label: string;
   value: string;
+  /** Optional small line under the label (e.g. a comparison). */
+  note?: React.ReactNode;
 }
 
 interface StatsListProps {
@@ -24,7 +26,14 @@ export function StatsList({ rows, className }: StatsListProps) {
               i !== rows.length - 1 && 'border-b border-border-base'
             )}
           >
-            <span className="text-sm font-bold text-text-sub">{row.label}</span>
+            {row.note ? (
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-sm font-bold text-text-sub">{row.label}</span>
+                <span className="text-xs font-semibold">{row.note}</span>
+              </span>
+            ) : (
+              <span className="text-sm font-bold text-text-sub">{row.label}</span>
+            )}
             <span className="text-md font-bold text-text-base tabular-nums">{row.value}</span>
           </div>
         ))}

@@ -15,10 +15,22 @@ const RADIUS = 90;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const rad = (deg: number) => ((deg - 90) * Math.PI) / 180;
 
-// Scales with the smaller of width and height so the dial fits phones in both
-// orientations without pushing the controls off-screen.
-const DIAL_SIZE =
-  'h-[min(68vw,32dvh,440px)] w-[min(68vw,32dvh,440px)] [@media(max-height:500px)]:h-[34dvh] [@media(max-height:500px)]:w-[34dvh]';
+// Portrait: the smaller of a share of the width and of the height, capped by
+// the height left after the page chrome (nav, header, chips, phase badge,
+// controls, music dock), so the controls and dock stay above the fold on short
+// phones (iPhone SE). Landscape phones (max-height 500px) put the dial in its
+// own column, so it takes the height left after the digits and the controls.
+const DIAL_SIZE = [
+  'h-[min(68vw,32dvh,calc(100dvh-30rem),440px)] w-[min(68vw,32dvh,calc(100dvh-30rem),440px)]',
+  'min-h-[8.5rem] min-w-[8.5rem]',
+  '[@media(max-height:500px)]:h-[calc(100dvh-14rem)] [@media(max-height:500px)]:w-[calc(100dvh-14rem)]',
+].join(' ');
+
+// Dial numerals are SVG text in a 200-unit viewBox, so their on-screen size
+// follows the dial. A CSS font-size (in user units) overrides the attribute:
+// larger units on small dials keep them readable (>= ~10px).
+const LABEL_SIZE =
+  'text-[12px] lg:text-[10px] [@media(min-height:501px)_and_(max-height:740px)]:text-[13px] [@media(max-height:500px)]:text-[15px]';
 
 function Hand({
   deg,
@@ -105,6 +117,7 @@ function Dial({
             dominantBaseline="central"
             fill="var(--text-secondary)"
             fontSize="10"
+            className={LABEL_SIZE}
             fontFamily="Manrope, sans-serif"
             fontWeight={i === 0 ? 700 : 500}
           >

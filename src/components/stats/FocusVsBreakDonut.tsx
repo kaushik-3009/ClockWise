@@ -24,11 +24,11 @@ export function FocusVsBreakDonut({
     : 'color-mix(in srgb, var(--color-brand) 30%, transparent)';
 
   return (
-    <div className={cn('bg-bg-card border border-border-base rounded-md p-5 px-6', className)}>
+    <div className={cn('bg-bg-card border border-border-base rounded-lg p-5', className)}>
       <h2 className="text-md font-semibold text-text-base">Focus vs breaks</h2>
       <p className="text-xs text-text-sub mt-0.5 mb-4">Time distribution</p>
       {total === 0 ? (
-        <div className="flex items-center justify-center h-[200px] text-sm text-text-muted">
+        <div className="flex h-[220px] items-center justify-center text-sm text-text-muted">
           No time data for this period
         </div>
       ) : (

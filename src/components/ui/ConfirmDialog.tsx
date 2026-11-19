@@ -25,12 +25,12 @@ export function ConfirmDialog({
   return (
     <Modal open={open} onClose={onClose} title={title} className="max-w-[420px]">
       <p className="mb-6 text-sm text-text-sub">{description}</p>
-      <div className="flex flex-col-reverse gap-3 sm:flex-row">
+      <div className="flex flex-col-reverse gap-2 sm:flex-row">
         <button
           type="button"
           data-autofocus
           onClick={onClose}
-          className="h-11 flex-1 rounded-md border border-border-input text-sm font-medium text-text-sub transition-colors hover:bg-bg-tertiary"
+          className="btn-secondary w-full sm:w-auto sm:flex-1"
         >
           {cancelLabel}
         </button>
@@ -41,8 +41,8 @@ export function ConfirmDialog({
             onClose();
           }}
           className={cn(
-            'h-11 flex-1 rounded-md text-sm font-semibold text-white transition-colors hover:brightness-90',
-            variant === 'danger' ? 'bg-error-solid' : 'bg-brand-solid'
+            'w-full sm:w-auto sm:flex-1',
+            variant === 'danger' ? 'btn-danger-solid' : 'btn-primary'
           )}
         >
           {confirmLabel}

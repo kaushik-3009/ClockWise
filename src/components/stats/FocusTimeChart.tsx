@@ -12,11 +12,11 @@ interface FocusTimeChartProps {
 
 export function FocusTimeChart({ data, highlightDay, subtitle, className }: FocusTimeChartProps) {
   return (
-    <div className={cn('bg-bg-card border border-border-base rounded-md p-5 px-6', className)}>
+    <div className={cn('bg-bg-card border border-border-base rounded-lg p-5', className)}>
       <h2 className="text-md font-semibold text-text-base">Focus time</h2>
       <p className="text-xs text-text-sub mt-0.5 mb-4">{subtitle ?? 'Focus time per day'}</p>
       {data.length === 0 || data.every((d) => !d.focusSeconds) ? (
-        <div className="flex items-center justify-center h-[220px] text-sm text-text-muted">
+        <div className="flex h-[220px] items-center justify-center text-sm text-text-muted">
           No focus data for this period
         </div>
       ) : (

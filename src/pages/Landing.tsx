@@ -41,7 +41,7 @@ function HeatmapMock() {
 }
 
 const cta =
-  'inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand-solid px-7 text-md font-semibold text-white transition hover:brightness-90';
+  'inline-flex min-h-12 items-center gap-2 rounded-md bg-brand-solid px-7 text-md font-semibold text-white transition hover:brightness-90';
 
 export function LandingPage() {
   usePageTitle('');
@@ -55,13 +55,13 @@ export function LandingPage() {
           <div className="flex items-center gap-2 sm:gap-6">
             <a
               href="#features"
-              className="hidden sm:block text-sm font-medium text-text-sub hover:text-text-base transition-colors"
+              className="hidden min-h-11 items-center text-sm font-medium text-text-sub transition-colors hover:text-text-base sm:flex"
             >
               Features
             </a>
             <a
               href="#stats"
-              className="hidden sm:block text-sm font-medium text-text-sub hover:text-text-base transition-colors"
+              className="hidden min-h-11 items-center text-sm font-medium text-text-sub transition-colors hover:text-text-base sm:flex"
             >
               Analytics
             </a>
@@ -106,7 +106,7 @@ export function LandingPage() {
             </Link>
             <a
               href="#features"
-              className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border-input px-7 text-md font-semibold text-text-base transition-colors hover:bg-bg-secondary"
+              className="inline-flex min-h-12 items-center gap-2 rounded-md border border-border-input px-7 text-md font-semibold text-text-base transition-colors hover:bg-bg-secondary"
             >
               See features
             </a>
@@ -115,7 +115,7 @@ export function LandingPage() {
           {/* Timer mock */}
           <div
             aria-hidden="true"
-            className="flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-border-base bg-bg-card px-6 py-10 shadow-elevated sm:px-16 sm:py-12"
+            className="flex w-full max-w-md flex-col items-center gap-4 rounded-lg border border-border-base bg-bg-card px-6 py-10 shadow-elevated sm:px-16 sm:py-12"
           >
             <span className="text-xs font-bold uppercase tracking-widest text-brand-text">
               Focus time
@@ -143,7 +143,7 @@ export function LandingPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 border border-border-base rounded-2xl overflow-hidden">
+            <div className="grid grid-cols-1 md:grid-cols-3 border border-border-base rounded-lg overflow-hidden">
               {[
                 {
                   icon: <Clock className="w-5 h-5" />,
@@ -180,7 +180,7 @@ export function LandingPage() {
                   key={i}
                   className="p-10 bg-bg-card border-b border-r border-border-base last:border-r-0 md:[&:nth-child(3)]:border-r-0 md:[&:nth-child(4)]:border-b-0 md:[&:nth-child(5)]:border-b-0 md:[&:nth-child(6)]:border-b-0"
                 >
-                  <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-bg-secondary border border-border-base mb-5 text-text-sub">
+                  <div className="flex items-center justify-center w-10 h-10 rounded-md bg-bg-secondary border border-border-base mb-5 text-text-sub">
                     {f.icon}
                   </div>
                   <h3 className="text-md font-semibold mb-2">{f.title}</h3>
@@ -212,7 +212,7 @@ export function LandingPage() {
             <div>
               <div
                 aria-hidden="true"
-                className="grid grid-cols-2 border border-border-base rounded-2xl overflow-hidden"
+                className="grid grid-cols-2 border border-border-base rounded-lg overflow-hidden"
               >
                 {[
                   { label: 'Today', value: '2h 14m', delta: '▲ 18% vs yesterday' },

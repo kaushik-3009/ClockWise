@@ -131,22 +131,27 @@ export function TimerPage() {
   const nextPhase = status === 'session_complete' ? undefined : plan[phaseNumber];
 
   return (
-    <div className="flex flex-1 flex-col text-center">
+    // Short landscape screens (phones on their side) become two columns: mode,
+    // chips, phase and the music dock on the left; the timer and its controls on
+    // the right. The inner wrapper turns into `display: contents` there, so its
+    // two groups and the dock are placed directly on the grid.
+    <div className="flex flex-1 flex-col text-center [@media(max-height:500px)]:grid [@media(max-height:500px)]:grid-cols-2 [@media(max-height:500px)]:grid-rows-[1fr_auto] [@media(max-height:500px)]:gap-x-6 [@media(max-height:500px)]:px-4">
       <h1 className="sr-only">Timer</h1>
-      {/* Short landscape screens (phones on their side) lay the two groups side by side. */}
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-6 sm:gap-5 lg:gap-6 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-10 [@media(max-height:500px)]:py-3">
-        <div className="flex flex-col items-center gap-4 sm:gap-5 lg:gap-6 [@media(max-height:500px)]:gap-3">
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-6 sm:gap-5 lg:gap-6 [@media(max-height:500px)]:contents [@media(min-height:501px)_and_(max-height:740px)]:gap-3 [@media(min-height:501px)_and_(max-height:740px)]:py-4">
+        <div className="flex w-full min-w-0 flex-col items-center gap-4 sm:gap-5 lg:gap-6 [@media(max-height:500px)]:col-start-1 [@media(max-height:500px)]:row-start-1 [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:pt-3 [@media(min-height:501px)_and_(max-height:740px)]:gap-3">
           <ModeHeader phaseType={phaseType} />
 
-          <div className="flex max-w-full flex-wrap items-center justify-center gap-2">
+          {/* One row on every width: the chips shrink and truncate instead of wrapping. */}
+          <div className="flex w-full min-w-0 items-center justify-center gap-2">
             <FocusingOnBar
+              className="min-w-0"
               projectName={displayName}
               projectColor={displayColor}
               onSelectProject={timerSetContext}
               selectedProjectId={activeProjectId}
               selectedTaskId={activeTaskId}
             />
-            <TemplateSelector />
+            <TemplateSelector className="min-w-0" />
           </div>
 
           <PhaseBadge
@@ -156,7 +161,7 @@ export function TimerPage() {
           />
         </div>
 
-        <div className="flex flex-col items-center gap-4 sm:gap-5 lg:gap-6 [@media(max-height:500px)]:gap-3">
+        <div className="flex min-w-0 flex-col items-center gap-4 sm:gap-5 lg:gap-6 [@media(max-height:500px)]:col-start-2 [@media(max-height:500px)]:row-span-2 [@media(max-height:500px)]:row-start-1 [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:py-3 [@media(min-height:501px)_and_(max-height:740px)]:gap-3">
           <LiveTimer timerStyle={timerStyle} />
 
           {/* Announce state changes only — never the per-second countdown. */}
@@ -174,7 +179,8 @@ export function TimerPage() {
           />
 
           {shortcutsEnabled && (
-            <div className="hidden flex-wrap items-center justify-center gap-4 text-xs text-text-muted lg:flex">
+            // Only where there is likely a keyboard: not on touch tablets.
+            <div className="hidden flex-wrap items-center justify-center gap-4 text-xs text-text-muted [@media(hover:hover)_and_(min-width:1024px)]:flex">
               {[
                 ['Space', 'Play/Pause'],
                 ['R', 'Reset'],
@@ -182,7 +188,7 @@ export function TimerPage() {
                 ['?', 'Shortcuts'],
               ].map(([key, label]) => (
                 <span key={key} className="flex items-center gap-1">
-                  <kbd className="rounded border border-border-base bg-bg-tertiary px-1.5 py-0.5 font-mono text-2xs">
+                  <kbd className="rounded border border-border-base bg-bg-tertiary px-1.5 py-0.5 font-mono text-xs">
                     {key}
                   </kbd>
                   {label}
@@ -193,7 +199,7 @@ export function TimerPage() {
         </div>
       </div>
 
-      <div className="flex justify-center px-4 pb-3 pt-2">
+      <div className="flex justify-center px-4 pb-3 pt-2 [@media(max-height:500px)]:col-start-1 [@media(max-height:500px)]:row-start-2 [@media(max-height:500px)]:min-w-0 [@media(max-height:500px)]:px-0">
         <MusicPlayer />
       </div>
 
