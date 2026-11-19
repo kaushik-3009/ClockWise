@@ -20,7 +20,7 @@ export function PhaseBadge({ current, total, next }: PhaseBadgeProps) {
         Phase {current} of {total}
       </div>
       {/* Reserve the line even when empty so the layout doesn't jump between phases. */}
-      <span className="h-4 text-xs font-medium uppercase tracking-wide text-text-sub 3xl:text-sm">
+      <span className="h-4 text-xs font-medium uppercase tracking-[0.12em] text-text-sub 3xl:text-sm">
         {next ? NEXT_LABEL[next] : ''}
       </span>
     </div>

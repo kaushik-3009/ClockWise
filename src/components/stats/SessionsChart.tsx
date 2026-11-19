@@ -16,10 +16,7 @@ export function SessionsChart({ data, highlightDay, subtitle, className }: Sessi
 
   return (
     <div
-      className={cn(
-        'bg-bg-card border border-border-base rounded-md p-5 px-6 flex flex-col',
-        className
-      )}
+      className={cn('bg-bg-card border border-border-base rounded-lg p-5 flex flex-col', className)}
     >
       <h2 className="text-md font-semibold text-text-base">Focus sessions</h2>
       <p className="text-xs text-text-sub mt-0.5 mb-4">{subtitle ?? 'Started vs finished'}</p>

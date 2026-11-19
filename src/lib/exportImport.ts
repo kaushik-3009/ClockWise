@@ -1,4 +1,11 @@
-import { collection, getDocs, writeBatch, doc, setDoc } from 'firebase/firestore';
+import {
+  collection,
+  getDocs,
+  getDocsFromServer,
+  writeBatch,
+  doc,
+  setDoc,
+} from 'firebase/firestore';
 import { getFirebaseFirestore } from '@/lib/firestore';
 import { stripUndefined } from '@/db/clean';
 import { rebuildSummaries } from '@/db/queries/daily';
@@ -65,7 +72,9 @@ export function validateExportData(value: unknown): { data: ExportData; skipped:
 
 export async function exportData(userId: string): Promise<ExportData> {
   const db = getFirebaseFirestore();
-  const col = (name: string) => getDocs(collection(db, 'users', userId, name));
+  // From the server: the offline cache holds only part of the history, and a
+  // backup that silently misses sessions is worse than an error.
+  const col = (name: string) => getDocsFromServer(collection(db, 'users', userId, name));
   const [projectsSnap, tasksSnap, sessionsSnap, templatesSnap, settingsSnap] = await Promise.all([
     col('projects'),
     col('tasks'),
@@ -98,7 +107,17 @@ function download(content: string, type: string, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const pad = (n: number) => String(n).padStart(2, '0');
+/** Local date, YYYY-MM-DD. */
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+/** Local date and time for spreadsheets, YYYY-MM-DD HH:MM:SS (no time zone shift). */
+const localStamp = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+};
 
 export function downloadExport(data: ExportData): void {
   download(JSON.stringify(data, null, 2), 'application/json', `clockwise-backup-${today()}.json`);
@@ -140,8 +159,8 @@ export function buildSessionsCSV(sessions: Session[], projects: Project[], tasks
     .sort((a, b) => a.started_at - b.started_at)
     .map((s) =>
       [
-        new Date(s.started_at).toISOString(),
-        s.ended_at ? new Date(s.ended_at).toISOString() : '',
+        localStamp(s.started_at),
+        s.ended_at ? localStamp(s.ended_at) : '',
         PHASE_LABEL[s.type],
         s.project_id ? (projectName.get(s.project_id) ?? 'Deleted project') : '',
         s.task_id ? (taskName.get(s.task_id) ?? 'Deleted task') : '',

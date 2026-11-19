@@ -13,5 +13,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test-setup.ts'],
+    // Cloud Functions have their own tests and config (functions/).
+    exclude: ['**/node_modules/**', 'functions/**'],
   },
 });

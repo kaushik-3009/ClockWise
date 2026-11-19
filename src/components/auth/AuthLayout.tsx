@@ -19,7 +19,7 @@ export function AuthCard({
         <Link to="/" className="mb-8 flex justify-center" aria-label="ClockWise home">
           <Logo size="lg" />
         </Link>
-        <div className="rounded-2xl border border-border-base bg-bg-card p-6 shadow-card sm:p-8">
+        <div className="rounded-lg border border-border-base bg-bg-card p-6 shadow-card sm:p-8">
           <h1 className="mb-1 text-xl font-semibold text-text-base">{title}</h1>
           <p className="mb-6 text-sm text-text-sub">{subtitle}</p>
           {children}

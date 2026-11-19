@@ -1,3 +1,4 @@
+import { isDateKey } from '@/lib/daily';
 import { useState, useMemo, useDeferredValue } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -25,6 +26,7 @@ import { TaskRowSkeleton } from '@/components/ui/Skeleton';
 import { toast } from '@/components/ui/Toast';
 import { cn } from '@/lib/cn';
 import type { Session, PhaseType } from '@/types';
+import { PageFrame } from '@/components/layout/PageFrame';
 
 const TYPE_LABEL: Record<PhaseType, string> = {
   focus: 'Focus',
@@ -65,7 +67,12 @@ function parseDateKey(key: string): Date {
 export function HistoryPage() {
   usePageTitle('History');
   const [searchParams, setSearchParams] = useSearchParams();
-  const dateParam = searchParams.get('date');
+  const rawDate = searchParams.get('date');
+  // Ignore a malformed ?date= instead of showing "Invalid Date".
+  const dateParam =
+    rawDate && isDateKey(rawDate) && !Number.isNaN(parseDateKey(rawDate).getTime())
+      ? rawDate
+      : null;
 
   const {
     sessions,
@@ -170,8 +177,8 @@ export function HistoryPage() {
   const editingSession = editing === 'new' ? null : editing;
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] px-4 py-6 sm:px-6 lg:p-12">
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <PageFrame width="medium">
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <h1 className="text-2xl font-semibold text-text-base">History</h1>
         <div className="flex gap-2">
           <button
@@ -275,8 +282,8 @@ export function HistoryPage() {
                 ],
               },
             ].map((f) => (
-              <label key={f.label} className="flex flex-col gap-1">
-                <span className="text-xs text-text-sub">{f.label}</span>
+              <label key={f.label} className="flex flex-col gap-1.5">
+                <span className="text-sm text-text-sub">{f.label}</span>
                 <select value={f.value} onChange={(e) => f.set(e.target.value)} className="field">
                   {f.options.map(([v, l]) => (
                     <option key={v} value={v}>
@@ -533,6 +540,6 @@ export function HistoryPage() {
         confirmLabel="Delete"
         variant="danger"
       />
-    </div>
+    </PageFrame>
   );
 }

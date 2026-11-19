@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { rovingKeyDown } from '@/lib/roving';
 import {
   ChevronUp,
+  Lock,
   CloudRain,
   Coffee,
   Music2,
@@ -14,6 +15,9 @@ import {
   Wind,
 } from 'lucide-react';
 import { useSettings } from '@/hooks/useSettings';
+import { Link } from 'react-router-dom';
+import { usePlan } from '@/hooks/usePlan';
+import { ambientAllowed } from '@/lib/plan';
 import { useTimerStore } from '@/stores/timerStore';
 import { useLofiStore, LOFI_STATIONS } from '@/stores/lofiStore';
 import { playAmbient, setAmbientVolume, stopAmbient } from '@/lib/ambient';
@@ -61,9 +65,23 @@ const iconButton =
 
 export function MusicPlayer() {
   const { settings, saveSettings } = useSettings();
+  const { isPro } = usePlan();
+  // Lets toasts sit above the dock on phones (see .toast-region in index.css).
+  useEffect(() => {
+    document.documentElement.classList.add('has-music-dock');
+    return () => document.documentElement.classList.remove('has-music-dock');
+  }, []);
   const timerRunning = useTimerStore((s) => s.status === 'running');
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'lofi' | 'ambient'>('lofi');
+  const panelRef = useRef<HTMLDivElement>(null);
+  // The panel opens below the dock, which sits at the bottom of the page: on
+  // short phones it would open below the fold, so bring it into view.
+  useEffect(() => {
+    if (!open) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    panelRef.current?.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }, [open]);
   const [ambientVolume, setLocalVolume] = useState(settings.ambient_volume);
   const saveTimer = useRef<number | null>(null);
   const previewTimer = useRef<number | null>(null);
@@ -81,7 +99,11 @@ export function MusicPlayer() {
   );
 
   const station = LOFI_STATIONS[stationIdx];
-  const isAmbientOn = settings.ambient_sound !== 'off';
+  // A saved Pro soundscape doesn't play on the free plan: show it as off.
+  const ambientInUse = ambientAllowed(isPro, settings.ambient_sound)
+    ? settings.ambient_sound
+    : 'off';
+  const isAmbientOn = ambientInUse !== 'off';
   const ambientAudible = isAmbientOn && timerRunning;
   const isActive = playing || ambientAudible;
 
@@ -107,7 +129,7 @@ export function MusicPlayer() {
     saveTimer.current = window.setTimeout(() => saveSettings({ ambient_volume: vol }), 500);
   };
 
-  const ambientLabel = AMBIENT_OPTIONS.find((o) => o.value === settings.ambient_sound)?.label;
+  const ambientLabel = AMBIENT_OPTIONS.find((o) => o.value === ambientInUse)?.label;
   const title = tab === 'lofi' || !isAmbientOn ? station.name : ambientLabel;
   const subtitle =
     tab === 'lofi' || !isAmbientOn
@@ -121,7 +143,7 @@ export function MusicPlayer() {
   return (
     <div className="w-full max-w-[740px]">
       <div className="animate-[dock-enter_350ms_ease_both] overflow-hidden rounded-lg border border-border-base bg-bg-card shadow-elevated">
-        <div className="flex items-center gap-1 py-1.5 pl-2 pr-1">
+        <div className="flex items-center gap-1 px-2 py-1.5">
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -131,12 +153,12 @@ export function MusicPlayer() {
           >
             <span
               className={cn(
-                'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors',
+                'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md transition-colors',
                 isActive ? 'bg-brand-solid text-white' : 'bg-bg-secondary text-text-muted'
               )}
             >
               {isActive && (
-                <span className="absolute inset-0 animate-[soft-pulse_2.2s_ease-in-out_infinite] rounded-full bg-brand opacity-40" />
+                <span className="absolute inset-0 animate-[soft-pulse_2.2s_ease-in-out_infinite] rounded-md bg-brand opacity-40" />
               )}
               <Music2 className="relative h-4 w-4" aria-hidden="true" />
             </span>
@@ -162,7 +184,7 @@ export function MusicPlayer() {
             onClick={() =>
               changeStation((stationIdx - 1 + LOFI_STATIONS.length) % LOFI_STATIONS.length)
             }
-            className={cn(iconButton, 'hidden sm:flex')}
+            className={cn(iconButton, 'hidden sm:flex [@media(max-height:500px)]:hidden')}
             aria-label="Previous station"
           >
             <SkipBack className="h-4 w-4" />
@@ -171,7 +193,7 @@ export function MusicPlayer() {
             type="button"
             onClick={() => void toggle()}
             disabled={loading}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-text-base text-bg-card shadow-sm disabled:opacity-60"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-solid text-white shadow-sm hover:brightness-90 disabled:opacity-60"
             aria-label={playing ? 'Pause music' : 'Play music'}
           >
             {playing ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4" />}
@@ -179,7 +201,7 @@ export function MusicPlayer() {
           <button
             type="button"
             onClick={() => changeStation((stationIdx + 1) % LOFI_STATIONS.length)}
-            className={cn(iconButton, 'hidden sm:flex')}
+            className={cn(iconButton, 'hidden sm:flex [@media(max-height:500px)]:hidden')}
             aria-label="Next station"
           >
             <SkipForward className="h-4 w-4" />
@@ -187,6 +209,7 @@ export function MusicPlayer() {
         </div>
 
         <div
+          ref={panelRef}
           id="music-panel"
           hidden={!open}
           className="themed-scroll max-h-[45dvh] overflow-y-auto border-t border-border-base p-3 sm:p-4"
@@ -211,7 +234,7 @@ export function MusicPlayer() {
                 onKeyDown={rovingKeyDown}
                 onClick={() => setTab(t)}
                 className={cn(
-                  'h-9 flex-1 rounded-full text-sm font-medium transition-colors',
+                  'min-h-11 flex-1 rounded-full text-sm font-medium transition-colors',
                   tab === t ? 'bg-brand-solid text-white' : 'text-text-sub hover:text-text-base'
                 )}
               >
@@ -287,7 +310,21 @@ export function MusicPlayer() {
                 </button>
                 {AMBIENT_OPTIONS.map((opt) => {
                   const Icon = opt.icon;
-                  const on = settings.ambient_sound === opt.value;
+                  const on = ambientInUse === opt.value;
+                  if (!ambientAllowed(isPro, opt.value)) {
+                    return (
+                      <Link
+                        key={opt.value}
+                        to="/upgrade"
+                        aria-label={`${opt.label} (Pro)`}
+                        className="flex min-h-11 items-center gap-2 rounded-lg border border-dashed border-border-base px-3 text-sm font-medium text-text-sub transition-colors hover:bg-bg-secondary"
+                      >
+                        <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {opt.label}
+                        <span className="ml-auto text-xs font-semibold text-brand-text">Pro</span>
+                      </Link>
+                    );
+                  }
                   return (
                     <button
                       key={opt.value}

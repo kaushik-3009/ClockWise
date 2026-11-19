@@ -53,13 +53,21 @@ export function SessionEditModal({
   const [taskId, setTaskId] = useState('');
   const [note, setNote] = useState('');
   const [startTouched, setStartTouched] = useState(false);
+  // What the inputs showed on open, so an edit that leaves time and length
+  // alone keeps the exact stored values (they're shown rounded to minutes).
+  const [initial, setInitial] = useState({ start: '', minutes: '' });
 
   useEffect(() => {
     if (!open) return;
     const now = Date.now();
     setType(session?.type ?? 'focus');
-    setStart(toLocalInput(session?.started_at ?? now - 25 * 60_000));
-    setMinutes(String(session ? Math.round(session.duration_seconds / 60) : 25));
+    const startInput = toLocalInput(session?.started_at ?? now - 25 * 60_000);
+    const minutesInput = String(
+      session ? Math.max(1, Math.round(session.duration_seconds / 60)) : 25
+    );
+    setStart(startInput);
+    setMinutes(minutesInput);
+    setInitial({ start: startInput, minutes: minutesInput });
     setCompleted(session?.completed ?? true);
     setProjectId(session?.project_id ?? '');
     setTaskId(session?.task_id ?? '');
@@ -68,17 +76,28 @@ export function SessionEditModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const startMs = new Date(start).getTime();
+  const keepStart = Boolean(session) && start === initial.start;
+  const keepLength = Boolean(session) && minutes === initial.minutes;
+  const startMs = keepStart && session ? session.started_at : new Date(start).getTime();
   const mins = Number(minutes);
-  const endMs = startMs + mins * 60_000;
+  // An unchanged length keeps the stored duration and the session's span
+  // (which includes any pauses); a new length is measured from the start.
+  const durationSeconds = keepLength && session ? session.duration_seconds : Math.round(mins * 60);
+  const endMs =
+    keepLength && session
+      ? startMs +
+        ((session.ended_at ?? session.started_at + session.duration_seconds * 1000) -
+          session.started_at)
+      : startMs + mins * 60_000;
   const errors = {
     start: !Number.isFinite(startMs)
       ? 'Enter a valid start time.'
       : endMs > Date.now() + 60_000
         ? 'A session can’t end in the future.'
         : null,
-    minutes:
-      !Number.isFinite(mins) || mins < 1 || mins > MAX_MINUTES
+    minutes: keepLength
+      ? null
+      : !Number.isFinite(mins) || mins < 1 || mins > MAX_MINUTES
         ? `Length must be between 1 and ${MAX_MINUTES} minutes.`
         : null,
   };
@@ -94,7 +113,7 @@ export function SessionEditModal({
       type,
       started_at: startMs,
       ended_at: endMs,
-      duration_seconds: Math.round(mins * 60),
+      duration_seconds: durationSeconds,
       completed,
       project_id: projectId || undefined,
       task_id: projectId && taskId ? taskId : undefined,

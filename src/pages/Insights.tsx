@@ -5,7 +5,10 @@ import { WeekdayChart } from '@/components/stats/WeekdayChart';
 import { PeriodHeader } from '@/components/stats/PeriodHeader';
 import { KpiCard, DeltaBadge } from '@/components/stats/StatCard';
 import { ChartSkeleton } from '@/components/ui/Skeleton';
-import { useSessions, windowReaching } from '@/hooks/useSessions';
+import { STATS_WINDOW_DAYS, useSessions, windowReaching } from '@/hooks/useSessions';
+import { usePlan } from '@/hooks/usePlan';
+import { freeStatsCutoff } from '@/lib/plan';
+import { ProUpsell } from '@/components/ui/ProUpsell';
 import { useDailyTotals } from '@/hooks/useDailyTotals';
 import { focusByDay } from '@/lib/daily';
 import { useProjects } from '@/hooks/useProjects';
@@ -21,6 +24,7 @@ import {
   isFocus,
   projectDistribution,
 } from '@/lib/stats';
+import { PageFrame } from '@/components/layout/PageFrame';
 
 const DAYPARTS = [
   { id: 'morning', label: 'Morning', range: '5am–12pm', from: 5, to: 12 },
@@ -58,8 +62,14 @@ export function InsightsPage() {
   usePageTitle('Insights');
   const nav = usePeriod('month');
   const { period, previous, isCurrent, granularity } = nav;
+  const { isPro } = usePlan();
+  // Free accounts see the last 30 days; older periods show the Pro upsell.
+  const locked = !isPro && !isCurrent && period.start.getTime() < freeStatsCutoff();
   // Paging back to older periods widens the loaded window to reach them.
-  const { sessions, loading } = useSessions(undefined, windowReaching(previous.start));
+  const { sessions, loading } = useSessions(
+    undefined,
+    isPro ? windowReaching(previous.start) : STATS_WINDOW_DAYS
+  );
   const { projects } = useProjects();
 
   const periodFocus = useMemo(
@@ -89,7 +99,7 @@ export function InsightsPage() {
     () => computeBestDay(sessions, period.start, period.end),
     [sessions, period]
   );
-  const { daily } = useDailyTotals();
+  const { daily, loading: dailyLoading } = useDailyTotals();
   const bestMonth = useMemo(() => computeBestMonth(focusByDay(daily)), [daily]);
   const topProject = useMemo(
     () => projectDistribution(sessions, projects, period.start, period.end).items[0],
@@ -125,15 +135,16 @@ export function InsightsPage() {
 
   const comparedTo = comparedToLabel(granularity, isCurrent);
 
-  if (loading) {
+  if (loading || dailyLoading) {
     return (
-      <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:p-12">
+      <PageFrame>
         <ChartSkeleton />
-      </div>
+      </PageFrame>
     );
   }
 
-  if (sessions.length === 0) {
+  // Older history (beyond the loaded window) still counts as having history.
+  if (sessions.length === 0 && daily.size === 0) {
     return (
       <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-16 text-center">
         <h1 className="sr-only">Insights</h1>
@@ -152,7 +163,7 @@ export function InsightsPage() {
   const hasPeriodData = periodFocus.length > 0;
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:p-12">
+    <PageFrame>
       <div className="mb-4">
         <h1 className="text-2xl font-semibold text-text-base">Insights</h1>
         <p className="text-sm text-text-sub">When and how you focus best.</p>
@@ -167,96 +178,109 @@ export function InsightsPage() {
         onGranularityChange={nav.setGranularity}
       />
 
-      {!hasPeriodData ? (
-        <p className="rounded-lg border border-dashed border-border-base p-8 text-center text-sm text-text-sub">
-          No focus sessions in this period. Try another {granularity}.
-        </p>
+      {locked ? (
+        <ProUpsell
+          title="Older statistics are part of Pro"
+          body="The free plan covers the last 30 days. Pro shows every period back to your first session."
+        />
       ) : (
         <>
-          <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <KpiCard
-              label="Focus time"
-              value={formatDuration(stats.focus_seconds)}
-              footnote={
-                <DeltaBadge
-                  delta={deltaPercent(stats.focus_seconds, prevStats.focus_seconds)}
-                  comparedTo={comparedTo}
+          {!hasPeriodData ? (
+            <p className="rounded-lg border border-dashed border-border-base p-8 text-center text-sm text-text-sub">
+              No focus sessions in this period. Try another {granularity}.
+            </p>
+          ) : (
+            <>
+              <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                <KpiCard
+                  label="Focus time"
+                  value={formatDuration(stats.focus_seconds)}
+                  footnote={
+                    <DeltaBadge
+                      delta={deltaPercent(stats.focus_seconds, prevStats.focus_seconds)}
+                      comparedTo={comparedTo}
+                    />
+                  }
                 />
-              }
-            />
-            <KpiCard
-              label="Active days"
-              value={`${consistency.activeDays}/${consistency.totalDays}`}
-              footnote={<span className="text-text-sub">{consistency.pct}% of days so far</span>}
-            />
-            <KpiCard
-              label="Strongest weekday"
-              value={bestDay ? bestDay.name.slice(0, 3) : '—'}
-              footnote={
-                <span className="text-text-sub">
-                  {bestDay ? `${formatDuration(bestDay.seconds)} focused` : 'No focus yet'}
-                </span>
-              }
-            />
-            <KpiCard
-              label="Longest session"
-              value={longest > 0 ? formatDuration(longest) : '—'}
-              footnote={<span className="text-text-sub">Best month: {bestMonth.name}</span>}
-            />
-          </div>
+                <KpiCard
+                  label="Active days"
+                  value={`${consistency.activeDays}/${consistency.totalDays}`}
+                  footnote={
+                    <span className="text-text-sub">{consistency.pct}% of days so far</span>
+                  }
+                />
+                <KpiCard
+                  label="Strongest weekday"
+                  value={bestDay ? bestDay.name.slice(0, 3) : '—'}
+                  footnote={
+                    <span className="text-text-sub">
+                      {bestDay ? `${formatDuration(bestDay.seconds)} focused` : 'No focus yet'}
+                    </span>
+                  }
+                />
+                <KpiCard
+                  label="Longest session"
+                  value={longest > 0 ? formatDuration(longest) : '—'}
+                  footnote={<span className="text-text-sub">Best month: {bestMonth.name}</span>}
+                />
+              </div>
 
-          <div className="mb-6 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1.55fr_1fr]">
-            <WeekdayChart data={weekdayStats} />
-            <section className="rounded-lg border border-border-base bg-bg-card p-5">
-              <h2 className="text-md font-semibold text-text-base">Time of day</h2>
-              <p className="mb-4 mt-0.5 text-sm text-text-sub">When your focus sessions start</p>
-              <ul className="flex flex-col gap-3">
-                {dayparts.map((d) => (
-                  <li key={d.id}>
-                    <div className="mb-1 flex items-baseline justify-between text-sm">
-                      <span className="font-semibold text-text-base">
-                        {d.label} <span className="font-normal text-text-muted">{d.range}</span>
-                      </span>
-                      <span className="tabular-nums text-text-sub">
-                        {formatDuration(d.seconds)}
-                      </span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-bg-tertiary">
-                      <div
-                        className="h-full rounded-full bg-brand"
-                        style={{ width: `${d.pct}%` }}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
+              <div className="mb-6 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1.55fr_1fr]">
+                <WeekdayChart data={weekdayStats} />
+                <section className="rounded-lg border border-border-base bg-bg-card p-5">
+                  <h2 className="text-md font-semibold text-text-base">Time of day</h2>
+                  <p className="mb-4 mt-0.5 text-sm text-text-sub">
+                    When your focus sessions start
+                  </p>
+                  <ul className="flex flex-col gap-3">
+                    {dayparts.map((d) => (
+                      <li key={d.id}>
+                        <div className="mb-1 flex items-baseline justify-between text-sm">
+                          <span className="font-semibold text-text-base">
+                            {d.label} <span className="font-normal text-text-muted">{d.range}</span>
+                          </span>
+                          <span className="tabular-nums text-text-sub">
+                            {formatDuration(d.seconds)}
+                          </span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-bg-tertiary">
+                          <div
+                            className="h-full rounded-full bg-brand"
+                            style={{ width: `${d.pct}%` }}
+                          />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </div>
 
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-text-base">
-            Suggestions
-          </h2>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <Recommendation icon={Brain} title="Your best time">
-              Most of your focus starts in the {bestDaypart.label.toLowerCase()} (
-              {bestDaypart.range}). Protect that window for your hardest work.
-            </Recommendation>
-            {topProject && (
-              <Recommendation icon={Calendar} title="Where your time went">
-                {topProject.name} took {topProject.pct}% of your focus this {granularity}
-                {topProject.pct >= 70 ? ' — make sure other priorities aren’t slipping.' : '.'}
-              </Recommendation>
-            )}
-            <Recommendation icon={Target} title="Consistency">
-              {consistency.pct >= 70
-                ? `You focused on ${consistency.activeDays} of ${consistency.totalDays} days. That’s a strong habit.`
-                : consistency.pct >= 40
-                  ? `You focused on ${consistency.activeDays} of ${consistency.totalDays} days. A short session on the quiet days would build momentum.`
-                  : `You focused on ${consistency.activeDays} of ${consistency.totalDays} days. Try one 25-minute session a day to build the habit.`}
-            </Recommendation>
-          </div>
+              <h2 className="mb-4 text-sm font-semibold uppercase tracking-[0.12em] text-text-base">
+                Suggestions
+              </h2>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <Recommendation icon={Brain} title="Your best time">
+                  Most of your focus starts in the {bestDaypart.label.toLowerCase()} (
+                  {bestDaypart.range}). Protect that window for your hardest work.
+                </Recommendation>
+                {topProject && (
+                  <Recommendation icon={Calendar} title="Where your time went">
+                    {topProject.name} took {topProject.pct}% of your focus this {granularity}
+                    {topProject.pct >= 70 ? ' — make sure other priorities aren’t slipping.' : '.'}
+                  </Recommendation>
+                )}
+                <Recommendation icon={Target} title="Consistency">
+                  {consistency.pct >= 70
+                    ? `You focused on ${consistency.activeDays} of ${consistency.totalDays} days. That’s a strong habit.`
+                    : consistency.pct >= 40
+                      ? `You focused on ${consistency.activeDays} of ${consistency.totalDays} days. A short session on the quiet days would build momentum.`
+                      : `You focused on ${consistency.activeDays} of ${consistency.totalDays} days. Try one 25-minute session a day to build the habit.`}
+                </Recommendation>
+              </div>
+            </>
+          )}
         </>
       )}
-    </div>
+    </PageFrame>
   );
 }

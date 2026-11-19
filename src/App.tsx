@@ -45,6 +45,13 @@ const StreaksPage = page(() => import('@/pages/Streaks'), 'StreaksPage');
 const InsightsPage = page(() => import('@/pages/Insights'), 'InsightsPage');
 const TemplatesPage = page(() => import('@/pages/Templates'), 'TemplatesPage');
 const SettingsPage = page(() => import('@/pages/Settings'), 'SettingsPage');
+const UpgradePage = page(() => import('@/pages/Upgrade'), 'UpgradePage');
+const TermsPage = page(() => import('@/pages/Legal'), 'TermsPage');
+const PrivacyPage = page(() => import('@/pages/Legal'), 'PrivacyPage');
+const RefundsPage = page(() => import('@/pages/Legal'), 'RefundsPage');
+const publicPage = (el: React.ReactNode) => (
+  <Suspense fallback={<FullPageSpinner />}>{el}</Suspense>
+);
 
 function RouteError() {
   const error = useRouteError();
@@ -141,6 +148,10 @@ const wrap = (el: React.ReactNode) => <RouteWrapper>{el}</RouteWrapper>;
 
 const router = createBrowserRouter([
   { path: '/', element: <AuthAwareLanding />, errorElement: <RouteError /> },
+  // Policies are public, for visitors and signed-in users alike.
+  { path: '/terms', element: publicPage(<TermsPage />), errorElement: <RouteError /> },
+  { path: '/privacy', element: publicPage(<PrivacyPage />), errorElement: <RouteError /> },
+  { path: '/refunds', element: publicPage(<RefundsPage />), errorElement: <RouteError /> },
   {
     element: <AuthLayout />,
     errorElement: <RouteError />,
@@ -164,6 +175,7 @@ const router = createBrowserRouter([
       { path: 'insights', element: wrap(<InsightsPage />) },
       { path: 'templates', element: wrap(<TemplatesPage />) },
       { path: 'settings', element: wrap(<SettingsPage />) },
+      { path: 'upgrade', element: wrap(<UpgradePage />) },
     ],
   },
   { path: '*', element: <NotFound /> },

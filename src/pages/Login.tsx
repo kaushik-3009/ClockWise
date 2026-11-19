@@ -34,6 +34,10 @@ export function LoginPage() {
       });
       return;
     }
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setMessage({ kind: 'error', text: 'Enter a valid email address.' });
+      return;
+    }
     setMessage(null);
     try {
       await resetPassword(email.trim());
@@ -98,7 +102,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={handlePasswordReset}
-              className="min-h-11 min-w-11 text-sm font-medium text-brand-text hover:underline"
+              className="-my-3 min-h-11 min-w-11 text-sm font-medium text-brand-text hover:underline"
             >
               Forgot password?
             </button>

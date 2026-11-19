@@ -10,7 +10,7 @@ export function Skeleton({ className }: SkeletonProps) {
 
 export function StatCardSkeleton() {
   return (
-    <div className="flex-1 bg-bg-card border border-border-base rounded-md p-5 px-6">
+    <div className="flex-1 bg-bg-card border border-border-base rounded-lg p-5">
       <Skeleton className="h-3 w-20 mb-2" />
       <Skeleton className="h-10 w-16" />
     </div>
@@ -19,7 +19,7 @@ export function StatCardSkeleton() {
 
 export function ChartSkeleton({ className }: { className?: string }) {
   return (
-    <div className={cn('bg-bg-card border border-border-base rounded-md p-5 px-6', className)}>
+    <div className={cn('bg-bg-card border border-border-base rounded-lg p-5', className)}>
       <Skeleton className="h-4 w-32 mb-1" />
       <Skeleton className="h-3 w-48 mb-4" />
       <Skeleton className="h-[220px] w-full" />

@@ -29,6 +29,7 @@ import {
   type DayTotals,
 } from '@/lib/daily';
 import { formatDateKey } from '@/lib/time';
+import { accentAllowed, parseEntitlement, resolvePlan, type Entitlement } from '@/lib/plan';
 import { resumeInterruptedDemoSeed, seedDefaultsOnly } from '@/db/seed';
 import { useTimerStore } from '@/stores/timerStore';
 import { useSyncStore } from '@/stores/syncStore';
@@ -112,6 +113,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [summaries, setSummaries] = useState<Map<string, DayTotals>>(() => new Map());
   const [summariesReady, setSummariesReady] = useState(false);
   const [summariesBuilding, setSummariesBuilding] = useState(false);
+  const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
 
   const done = useCallback(
     (key: keyof typeof INITIAL_LOADING) => setLoading((l) => (l[key] ? { ...l, [key]: false } : l)),
@@ -147,6 +149,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     setSummaries(new Map());
     setSummariesReady(false);
     setSummariesBuilding(false);
+    setEntitlement(null);
   }
 
   useEffect(() => {
@@ -204,6 +207,12 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           done('daily');
         },
         fail('daily', 'history summary')
+      ),
+      // Pro status, written only by the server (payment webhook).
+      onSnapshot(
+        doc(db, 'users', uid, 'meta', 'entitlement'),
+        (snap) => setEntitlement(parseEntitlement(snap.data())),
+        (err) => console.error('[data] entitlement listener failed:', err)
       ),
     ];
     return () => unsubs.forEach((u) => u());
@@ -314,15 +323,23 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     return merged;
   }, [summaries, sessions, loadedSince]);
 
-  // Apply the accent colour from settings.
+  // Apply the accent colour from settings (a Pro colour falls back to the
+  // default on the free plan).
+  const isPro = resolvePlan({
+    entitlement,
+    accountCreatedAt: user?.metadata.creationTime ? Date.parse(user.metadata.creationTime) : null,
+  }).isPro;
+  const accent = accentAllowed(isPro, settings.accent_color)
+    ? settings.accent_color
+    : DEFAULT_SETTINGS.accent_color;
   useEffect(() => {
     const root = document.documentElement.style;
-    root.setProperty('--color-brand', settings.accent_color);
-    const shades = brandShades(settings.accent_color);
+    root.setProperty('--color-brand', accent);
+    const shades = brandShades(accent);
     root.setProperty('--brand-solid', shades.solid);
     root.setProperty('--brand-text-light', shades.textOnLight);
     root.setProperty('--brand-text-dark', shades.textOnDark);
-  }, [settings.accent_color]);
+  }, [accent]);
 
   const loadOlderSessions = useCallback(() => {
     setLoading((l) => ({ ...l, sessions: true }));
@@ -352,6 +369,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       ensureSessionsSince,
       dailyTotals,
       summariesBuilding,
+      entitlement,
     }),
     [
       projects,
@@ -366,6 +384,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       ensureSessionsSince,
       dailyTotals,
       summariesBuilding,
+      entitlement,
     ]
   );
 

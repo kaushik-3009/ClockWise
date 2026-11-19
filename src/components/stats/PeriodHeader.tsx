@@ -39,7 +39,8 @@ export function PeriodHeader({
 }: PeriodHeaderProps) {
   return (
     <div className={cn('mb-6 flex flex-wrap items-center justify-between gap-3', className)}>
-      <div className="flex min-w-0 items-center gap-1">
+      {/* Phones: each group takes a full row (navigator spread out, periods as equal thirds). */}
+      <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto">
         <button
           type="button"
           onClick={onPrev}
@@ -49,7 +50,7 @@ export function PeriodHeader({
           <ChevronLeft className="h-5 w-5" />
         </button>
         <span
-          className="min-w-[9.5rem] text-center text-sm font-semibold text-text-base"
+          className="min-w-[9.5rem] flex-1 text-center text-sm font-semibold text-text-base sm:flex-none"
           aria-live="polite"
         >
           {label}
@@ -77,7 +78,7 @@ export function PeriodHeader({
       <div
         role="radiogroup"
         aria-label="Period"
-        className="flex overflow-hidden rounded-md border border-border-input"
+        className="grid w-full grid-cols-3 overflow-hidden rounded-md border border-border-input sm:flex sm:w-auto"
       >
         {OPTIONS.map((opt) => (
           <button

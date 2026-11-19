@@ -17,6 +17,7 @@ import { ProjectCardSkeleton, TaskRowSkeleton } from '@/components/ui/Skeleton';
 import { toast } from '@/components/ui/Toast';
 import { cn } from '@/lib/cn';
 import type { Project, Task } from '@/types';
+import { PageFrame } from '@/components/layout/PageFrame';
 
 type Tab = 'projects' | 'tasks' | 'archived';
 type Confirm = { title: string; description: string; label: string; onConfirm: () => void };
@@ -86,8 +87,14 @@ export function ProjectsPage() {
     return map;
   }, [allTasks]);
 
-  const openTasks = allTasks.filter((t) => !t.is_completed);
-  const doneTasks = allTasks.filter((t) => t.is_completed);
+  // Tasks of archived projects are put away with their project.
+  const listedTasks = useMemo(
+    () =>
+      allTasks.filter((t) => !t.project_id || projectMap.get(t.project_id)?.status !== 'archived'),
+    [allTasks, projectMap]
+  );
+  const openTasks = listedTasks.filter((t) => !t.is_completed);
+  const doneTasks = listedTasks.filter((t) => t.is_completed);
   const visibleTasks = showDone ? [...openTasks, ...doneTasks] : openTasks;
 
   const focusOn = (projectId?: string, taskId?: string) => {
@@ -127,8 +134,8 @@ export function ProjectsPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:p-12">
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <PageFrame>
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <h1 className="text-2xl font-semibold text-text-base">Projects</h1>
         <div className="flex gap-2">
           <button
@@ -218,7 +225,7 @@ export function ProjectsPage() {
               <TaskRowSkeleton key={i} />
             ))}
           </div>
-        ) : allTasks.length === 0 ? (
+        ) : listedTasks.length === 0 ? (
           <EmptyState
             icon={ClipboardList}
             title="No tasks yet"
@@ -322,6 +329,6 @@ export function ProjectsPage() {
         confirmLabel={confirm?.label}
         variant="danger"
       />
-    </div>
+    </PageFrame>
   );
 }

@@ -1,0 +1,29 @@
+import { cn } from '@/lib/cn';
+
+const CONTENT_WIDTH = {
+  wide: undefined,
+  medium: 'max-w-[1100px]',
+  narrow: 'max-w-[800px]',
+} as const;
+
+/**
+ * The frame every signed-in page sits in. All pages share the outer width and
+ * padding, so the title is in the same place on every page; narrower content
+ * (forms, lists) is limited inside it, aligned left.
+ */
+export function PageFrame({
+  width = 'wide',
+  className,
+  children,
+}: {
+  width?: keyof typeof CONTENT_WIDTH;
+  /** Classes for the content box (e.g. a flex column with gaps). */
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:p-12">
+      <div className={cn(CONTENT_WIDTH[width], className)}>{children}</div>
+    </div>
+  );
+}

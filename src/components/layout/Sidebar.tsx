@@ -14,8 +14,10 @@ import {
   Sun,
   Moon,
   Settings,
+  Sparkles,
   LogOut,
 } from 'lucide-react';
+import { usePlan } from '@/hooks/usePlan';
 import { useAuth } from '@/lib/useAuth';
 import { cn } from '@/lib/cn';
 import { useUiStore, resolveTheme } from '@/stores/uiStore';
@@ -38,7 +40,7 @@ const NAV_ITEMS = [
 
 const itemClass = (collapsed: boolean, active = false) =>
   cn(
-    'flex min-h-10 items-center gap-3 rounded-md px-3 text-sm transition-colors duration-fast',
+    'flex min-h-10 items-center gap-3 rounded-md px-3 text-sm transition-colors duration-fast [@media(pointer:coarse)]:min-h-11',
     active
       ? 'bg-brand-light font-semibold text-brand-text'
       : 'text-text-sub hover:bg-bg-secondary hover:text-text-base',
@@ -51,6 +53,7 @@ export function Sidebar() {
   // The weekly goal only needs this week; don't make every page load a year of history.
   const { sessions } = useSessions(undefined, 8);
   const { logOut } = useAuth();
+  const { isPro, paywallEnabled } = usePlan();
   const onTimerPage = useLocation().pathname === '/timer';
 
   const today = useToday();
@@ -110,8 +113,13 @@ export function Sidebar() {
         <Logo size="md" withWordmark={!collapsed} />
       </Link>
 
-      {!collapsed && !onTimerPage && (
-        <div className="px-4 pb-4">
+      {/* On /timer the page has its own picker; the slot stays reserved so the
+          nav below doesn't jump when moving between pages. */}
+      {!collapsed && (
+        <div
+          className={onTimerPage ? 'invisible px-4 pb-4' : 'px-4 pb-4'}
+          aria-hidden={onTimerPage}
+        >
           <SidebarFocusIndicator className="w-full justify-start" />
         </div>
       )}
@@ -157,6 +165,16 @@ export function Sidebar() {
       </nav>
 
       <div className="flex shrink-0 flex-col gap-0.5 px-2">
+        {paywallEnabled && !isPro && (
+          <NavLink
+            to="/upgrade"
+            data-tip={collapsed ? 'Upgrade to Pro' : undefined}
+            className={({ isActive }) => itemClass(collapsed, isActive)}
+          >
+            <Sparkles className="h-5 w-5 shrink-0 text-brand-text" aria-hidden="true" />
+            {label('Upgrade to Pro')}
+          </NavLink>
+        )}
         <NavLink
           to="/settings"
           data-tip={collapsed ? 'Settings' : undefined}

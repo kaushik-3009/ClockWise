@@ -7,6 +7,8 @@ import { useUiStore } from '@/stores/uiStore';
 import { timerTick } from '@/lib/timerController';
 import { playAmbient, stopAmbient, installAudioUnlock } from '@/lib/ambient';
 import { formatMMSS } from '@/lib/time';
+import { usePlan } from '@/hooks/usePlan';
+import { ambientAllowed } from '@/lib/plan';
 
 const PHASE_TITLE = { focus: 'Focus', short_break: 'Short break', long_break: 'Long break' };
 
@@ -22,7 +24,10 @@ export function TimerEngine() {
   const status = useTimerStore((s) => s.status);
   const remaining = useTimerStore((s) => s.remaining_seconds);
   const phaseType = useTimerStore((s) => s.phase_type);
-  const ambient = useTimerStore((s) => s.settings.ambient_sound);
+  const chosenAmbient = useTimerStore((s) => s.settings.ambient_sound);
+  // A Pro sound saved while on Pro stays silent on the free plan.
+  const { isPro } = usePlan();
+  const ambient = ambientAllowed(isPro, chosenAmbient) ? chosenAmbient : 'off';
   const ambientVolume = useTimerStore((s) => s.settings.ambient_volume);
   const keepAwake = useTimerStore((s) => s.settings.keep_screen_awake);
 

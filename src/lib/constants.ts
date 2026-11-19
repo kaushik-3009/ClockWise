@@ -18,3 +18,15 @@ export const PRIORITY = {
   medium: { dot: 'bg-amber-500', label: 'Medium priority' },
   low: { dot: 'bg-sky-600', label: 'Low priority' },
 } as const;
+
+/** Accent colour presets in Settings; the first FREE_LIMITS.accentColors are free. */
+export const PRESET_COLORS = [
+  { value: '#E8521A', name: 'Orange' },
+  { value: '#E74C3C', name: 'Red' },
+  { value: '#EC4899', name: 'Pink' },
+  { value: '#9B59B6', name: 'Purple' },
+  { value: '#3B82F6', name: 'Blue' },
+  { value: '#14B8A6', name: 'Teal' },
+  { value: '#22C55E', name: 'Green' },
+  { value: '#EAB308', name: 'Yellow' },
+];

@@ -45,17 +45,20 @@ export function useSessions(projectId?: string, windowDays = STATS_WINDOW_DAYS) 
   const addSession = useCallback(
     (data: Omit<Session, 'id' | 'user_id'>) => {
       if (!uid) return;
+      // Widen the window over an old date so its daily summary gets updated.
+      ensureSessionsSince(data.started_at);
       reportFailure(createSession(uid, data).written, "Couldn't save the session");
     },
-    [uid]
+    [uid, ensureSessionsSince]
   );
 
   const editSession = useCallback(
     (id: string, changes: Partial<Omit<Session, 'id' | 'user_id'>>) => {
       if (!uid) return;
+      if (changes.started_at !== undefined) ensureSessionsSince(changes.started_at);
       reportFailure(updateSession(uid, id, changes), "Couldn't update session");
     },
-    [uid]
+    [uid, ensureSessionsSince]
   );
 
   const removeSession = useCallback(

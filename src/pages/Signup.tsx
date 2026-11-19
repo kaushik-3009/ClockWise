@@ -22,6 +22,10 @@ export function SignupPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setError('Enter a valid email address.');
+      return;
+    }
     if (password.length < MIN_PASSWORD) {
       setError(`Use at least ${MIN_PASSWORD} characters for your password.`);
       return;
@@ -85,7 +89,7 @@ export function SignupPage() {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-pressed={showPassword}
-              className="min-h-11 min-w-11 text-sm font-medium text-brand-text hover:underline"
+              className="-my-3 min-h-11 min-w-11 text-sm font-medium text-brand-text hover:underline"
             >
               {showPassword ? 'Hide' : 'Show'}
             </button>
@@ -130,6 +134,17 @@ export function SignupPage() {
         <button type="submit" disabled={submitting} className="btn-primary h-12 w-full">
           {submitting ? 'Creating account…' : 'Create account'}
         </button>
+        <p className="text-center text-xs text-text-sub">
+          By creating an account you agree to the{' '}
+          <Link to="/terms" className="text-brand-text underline underline-offset-2">
+            Terms
+          </Link>{' '}
+          and{' '}
+          <Link to="/privacy" className="text-brand-text underline underline-offset-2">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </form>
     </AuthCard>
   );

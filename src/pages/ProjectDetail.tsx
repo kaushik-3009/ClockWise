@@ -16,6 +16,7 @@ import { toast } from '@/components/ui/Toast';
 import { PROJECT_COLORS } from '@/lib/constants';
 import { formatDuration } from '@/lib/time';
 import type { Task } from '@/types';
+import { PageFrame } from '@/components/layout/PageFrame';
 
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
 
@@ -48,6 +49,8 @@ export function ProjectDetailPage() {
   const totalFocusSeconds = projectTotal?.seconds ?? 0;
   const completedCount = projectTotal?.completed ?? 0;
   const taskTotals = useMemo(() => totalsBy(daily, 'tasks'), [daily]);
+
+  const openTaskCount = tasks.filter((t) => !t.is_completed).length;
 
   // Open tasks first (by priority), completed tasks last.
   const sortedTasks = useMemo(
@@ -84,7 +87,7 @@ export function ProjectDetailPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1000px] px-4 py-6 sm:px-6 lg:p-12">
+    <PageFrame width="narrow">
       <div className="mb-4 flex items-center justify-between">
         <Link to="/projects" className={headerBtn} aria-label="Back to projects">
           <ArrowLeft className="h-5 w-5" />
@@ -170,7 +173,7 @@ export function ProjectDetailPage() {
               <span className="font-display text-3xl font-bold italic text-text-base">
                 {formatDuration(totalFocusSeconds)}
               </span>{' '}
-              focused · {completedCount} completed {completedCount === 1 ? 'pomodoro' : 'pomodoros'}
+              focused · {completedCount} focus {completedCount === 1 ? 'phase' : 'phases'} finished
             </p>
           )}
         </div>
@@ -183,9 +186,13 @@ export function ProjectDetailPage() {
       </div>
 
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-text-base">
+        <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-text-base">
           Tasks{' '}
-          <span className="text-text-muted">{tasks.filter((t) => !t.is_completed).length}</span>
+          {/* Open count, plus the done ones (also listed below) so the number matches the list. */}
+          <span className="text-text-muted">
+            {openTaskCount}
+            {tasks.length > openTaskCount && ` · ${tasks.length - openTaskCount} done`}
+          </span>
         </h2>
         <button type="button" onClick={() => setAddTaskOpen(true)} className="btn-secondary">
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -255,6 +262,6 @@ export function ProjectDetailPage() {
         confirmLabel={confirm?.label}
         variant="danger"
       />
-    </div>
+    </PageFrame>
   );
 }

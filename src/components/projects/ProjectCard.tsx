@@ -36,11 +36,11 @@ export const ProjectCard = memo(function ProjectCard({
   return (
     <article
       className={cn(
-        'relative flex flex-col gap-2 rounded-lg border border-border-base bg-bg-card p-4 transition-all duration-fast hover:-translate-y-0.5 hover:shadow-card',
+        'relative flex flex-col gap-2 rounded-lg border border-border-base bg-bg-card p-4 transition-shadow duration-fast hover:border-border-strong hover:shadow-card',
         className
       )}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <h3 className="flex min-w-0 items-center gap-2">
           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
           {/* The title link stretches over the whole card (see ::after). */}
@@ -73,7 +73,8 @@ export const ProjectCard = memo(function ProjectCard({
             'No focus time yet'
           )}
         </span>
-        <div className="-mr-1.5 flex items-center">
+        {/* Pull plain icon buttons to the edge optically; the solid Play button sits on the padding. */}
+        <div className={cn('flex items-center', !onPlay && '-mr-1.5')}>
           {onArchive && (
             <button
               type="button"

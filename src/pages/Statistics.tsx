@@ -1,7 +1,10 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart3, Target } from 'lucide-react';
-import { useSessions, windowReaching } from '@/hooks/useSessions';
+import { STATS_WINDOW_DAYS, useSessions, windowReaching } from '@/hooks/useSessions';
+import { usePlan } from '@/hooks/usePlan';
+import { freeStatsCutoff } from '@/lib/plan';
+import { ProUpsell } from '@/components/ui/ProUpsell';
 import { useProjects } from '@/hooks/useProjects';
 import { useSettings } from '@/hooks/useSettings';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -24,6 +27,8 @@ import {
 } from '@/lib/stats';
 import { formatDateKey, formatDuration } from '@/lib/time';
 import type { Session } from '@/types';
+import { useDailyTotals } from '@/hooks/useDailyTotals';
+import { PageFrame } from '@/components/layout/PageFrame';
 
 interface Bucket {
   day: string;
@@ -89,8 +94,15 @@ export function StatisticsPage() {
   const nav = usePeriod('week');
   const { granularity, period, previous, isCurrent } = nav;
 
+  const { isPro } = usePlan();
+  // Free accounts see the last 30 days; older periods show the Pro upsell.
+  const locked = !isPro && !isCurrent && period.start.getTime() < freeStatsCutoff();
   // Paging back to older periods widens the loaded window to reach them.
-  const { sessions, loading } = useSessions(undefined, windowReaching(previous.start));
+  const { sessions, loading } = useSessions(
+    undefined,
+    isPro ? windowReaching(previous.start) : STATS_WINDOW_DAYS
+  );
+  const { daily, loading: dailyLoading } = useDailyTotals();
   const { projects } = useProjects();
   const { settings } = useSettings();
 
@@ -151,21 +163,22 @@ export function StatisticsPage() {
   const avgSession =
     stats.sessions_started > 0 ? Math.round(stats.focus_seconds / stats.sessions_started) : 0;
 
-  if (loading) {
+  if (loading || dailyLoading) {
     return (
-      <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:p-12">
+      <PageFrame>
         <h1 className="sr-only">Statistics</h1>
-        <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <StatCardSkeleton key={i} />
           ))}
         </div>
         <ChartSkeleton />
-      </div>
+      </PageFrame>
     );
   }
 
-  if (sessions.length === 0) {
+  // Older history (beyond the loaded window) still counts as having history.
+  if (sessions.length === 0 && daily.size === 0) {
     return (
       <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-16 text-center">
         <h1 className="sr-only">Statistics</h1>
@@ -182,7 +195,7 @@ export function StatisticsPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:p-12">
+    <PageFrame>
       <h1 className="mb-4 text-2xl font-semibold text-text-base">Statistics</h1>
       <PeriodHeader
         label={nav.label}
@@ -194,95 +207,111 @@ export function StatisticsPage() {
         onGranularityChange={nav.setGranularity}
       />
 
-      {goalHours > 0 && (
-        <div className="mb-6 flex items-center gap-4 rounded-lg border border-border-base bg-bg-card p-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-alpha">
-            <Target className="h-5 w-5 text-brand-text" aria-hidden="true" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="mb-1 flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-text-base">This week’s goal</span>
-              <span className="text-xs text-text-sub">
-                {formatDuration(weekFocus)} of {goalHours}h · {goalPct}%
-              </span>
+      {locked ? (
+        <ProUpsell
+          title="Older statistics are part of Pro"
+          body="The free plan covers the last 30 days. Pro shows every period back to your first session."
+        />
+      ) : (
+        <>
+          {goalHours > 0 && (
+            <div className="mb-6 flex items-center gap-4 rounded-lg border border-border-base bg-bg-card p-5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-alpha">
+                <Target className="h-5 w-5 text-brand-text" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium text-text-base">This week’s goal</span>
+                  <span className="text-xs text-text-sub">
+                    {formatDuration(weekFocus)} of {goalHours}h · {goalPct}%
+                  </span>
+                </div>
+                <div
+                  className="h-2 overflow-hidden rounded-full bg-bg-tertiary"
+                  role="progressbar"
+                  aria-label="Weekly goal progress"
+                  aria-valuenow={goalPct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
+                  <div
+                    className="h-full rounded-full bg-brand transition-all duration-slow"
+                    style={{ width: `${goalPct}%` }}
+                  />
+                </div>
+              </div>
             </div>
-            <div
-              className="h-2 overflow-hidden rounded-full bg-bg-tertiary"
-              role="progressbar"
-              aria-label="Weekly goal progress"
-              aria-valuenow={goalPct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            >
-              <div
-                className="h-full rounded-full bg-brand transition-all duration-slow"
-                style={{ width: `${goalPct}%` }}
-              />
-            </div>
+          )}
+
+          <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <KpiCard
+              label="Focus time"
+              value={formatDuration(stats.focus_seconds)}
+              footnote={
+                <DeltaBadge
+                  delta={deltaPercent(stats.focus_seconds, prevStats.focus_seconds)}
+                  comparedTo={comparedTo}
+                />
+              }
+            />
+            <KpiCard
+              label="Focus sessions"
+              value={String(stats.sessions_started)}
+              footnote={
+                <DeltaBadge
+                  delta={deltaPercent(stats.sessions_started, prevStats.sessions_started)}
+                  comparedTo={comparedTo}
+                />
+              }
+            />
+            <KpiCard
+              label="Finished"
+              value={completionRate === null ? '—' : `${completionRate}%`}
+              footnote={
+                <span className="text-text-sub">
+                  {stats.sessions_completed} of {stats.sessions_started} ran to the end
+                </span>
+              }
+            />
+            <KpiCard
+              label="Average session"
+              value={avgSession > 0 ? formatDuration(avgSession) : '—'}
+              footnote={
+                <span className="text-text-sub">
+                  {formatDuration(stats.break_seconds)} on breaks
+                </span>
+              }
+            />
           </div>
-        </div>
+
+          <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+            <FocusTimeChart
+              data={buckets}
+              highlightDay={highlight}
+              subtitle={granularity === 'day' ? 'Focus time by hour started' : 'Focus time per day'}
+            />
+            <FocusVsBreakDonut
+              focusSeconds={stats.focus_seconds}
+              breakSeconds={stats.break_seconds}
+            />
+          </div>
+
+          <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+            <SessionsChart
+              data={buckets}
+              highlightDay={highlight}
+              subtitle={
+                granularity === 'day'
+                  ? 'Started vs finished, by hour'
+                  : 'Started vs finished, per day'
+              }
+            />
+            <FocusDistribution items={distribution.items} topNShare={top2Share} />
+          </div>
+
+          <TrendChart data={trendData} />
+        </>
       )}
-
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <KpiCard
-          label="Focus time"
-          value={formatDuration(stats.focus_seconds)}
-          footnote={
-            <DeltaBadge
-              delta={deltaPercent(stats.focus_seconds, prevStats.focus_seconds)}
-              comparedTo={comparedTo}
-            />
-          }
-        />
-        <KpiCard
-          label="Focus sessions"
-          value={String(stats.sessions_started)}
-          footnote={
-            <DeltaBadge
-              delta={deltaPercent(stats.sessions_started, prevStats.sessions_started)}
-              comparedTo={comparedTo}
-            />
-          }
-        />
-        <KpiCard
-          label="Finished"
-          value={completionRate === null ? '—' : `${completionRate}%`}
-          footnote={
-            <span className="text-text-sub">
-              {stats.sessions_completed} of {stats.sessions_started} ran to the end
-            </span>
-          }
-        />
-        <KpiCard
-          label="Average session"
-          value={avgSession > 0 ? formatDuration(avgSession) : '—'}
-          footnote={
-            <span className="text-text-sub">{formatDuration(stats.break_seconds)} on breaks</span>
-          }
-        />
-      </div>
-
-      <div className="mb-4 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1.85fr_1fr]">
-        <FocusTimeChart
-          data={buckets}
-          highlightDay={highlight}
-          subtitle={granularity === 'day' ? 'Focus time by hour started' : 'Focus time per day'}
-        />
-        <FocusVsBreakDonut focusSeconds={stats.focus_seconds} breakSeconds={stats.break_seconds} />
-      </div>
-
-      <div className="mb-4 grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1.85fr_1fr]">
-        <SessionsChart
-          data={buckets}
-          highlightDay={highlight}
-          subtitle={
-            granularity === 'day' ? 'Started vs finished, by hour' : 'Started vs finished, per day'
-          }
-        />
-        <FocusDistribution items={distribution.items} topNShare={top2Share} />
-      </div>
-
-      <TrendChart data={trendData} />
-    </div>
+    </PageFrame>
   );
 }

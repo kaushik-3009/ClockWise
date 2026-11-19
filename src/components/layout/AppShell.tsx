@@ -67,7 +67,7 @@ export function AppShell() {
       <aside
         aria-label="Sidebar"
         className={cn(
-          'safe-top hidden h-full shrink-0 flex-col overflow-hidden border-r border-border-base bg-bg-sidebar transition-[width] duration-base ease lg:flex',
+          'safe-top safe-bottom hidden h-full shrink-0 flex-col overflow-hidden border-r border-border-base bg-bg-sidebar transition-[width] duration-base ease-in-out lg:flex',
           sidebarCollapsed ? 'w-16' : 'w-60'
         )}
       >

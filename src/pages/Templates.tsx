@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Trash2, Pencil, Check, Layers } from 'lucide-react';
 import { useTemplates } from '@/hooks/useTemplates';
 import { useSettings } from '@/hooks/useSettings';
@@ -7,11 +7,14 @@ import { usePageTitle } from '@/hooks/usePageTitle';
 import { useTimerStore, isFreshSession } from '@/stores/timerStore';
 import { TemplateForm } from '@/components/timer/TemplateForm';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { Modal } from '@/components/ui/Modal';
+import { usePlan } from '@/hooks/usePlan';
 import { toast } from '@/components/ui/Toast';
 import { matchesTemplate, sessionLengthSeconds } from '@/lib/phases';
 import { formatDuration } from '@/lib/time';
 import { cn } from '@/lib/cn';
 import type { TimerTemplate } from '@/types';
+import { PageFrame } from '@/components/layout/PageFrame';
 
 const iconBtn =
   'flex h-11 w-11 items-center justify-center rounded-full text-text-sub transition-colors';
@@ -46,13 +49,21 @@ export function TemplatesPage() {
     navigate('/timer');
   };
 
+  const { isPro, limits } = usePlan();
+  // The stock templates (fixed "default-" ids) don't count towards the free limit.
+  const customCount = templates.filter((t) => !t.id.startsWith('default-')).length;
+  const [showUpsell, setShowUpsell] = useState(false);
   const openCreate = () => {
+    if (!isPro && customCount >= limits.customTemplates) {
+      setShowUpsell(true);
+      return;
+    }
     setEditing(null);
     setShowForm(true);
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:p-12">
+    <PageFrame width="medium">
       <div className="mb-6 flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-text-base">Templates</h1>
@@ -139,15 +150,22 @@ export function TemplatesPage() {
                   <span className="text-xs text-text-sub">
                     {formatDuration(sessionLengthSeconds(template))} per session
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => handleApply(template)}
-                    disabled={active}
-                    className="btn-secondary"
-                  >
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                    {active ? 'In use' : 'Use this'}
-                  </button>
+                  {/* The active template shows a readable status, not a faded disabled button. */}
+                  {active ? (
+                    <span className="inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-semibold text-brand-text">
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                      Current timer
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleApply(template)}
+                      className="btn-secondary"
+                    >
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                      Use this
+                    </button>
+                  )}
                 </div>
               </li>
             );
@@ -173,6 +191,16 @@ export function TemplatesPage() {
         }}
       />
 
+      <Modal open={showUpsell} onClose={() => setShowUpsell(false)} title="More templates with Pro">
+        <p className="mb-4 text-sm text-text-sub">
+          The free plan keeps up to {limits.customTemplates} custom templates. Pro removes the
+          limit; you can also edit or delete one you no longer use.
+        </p>
+        <Link to="/upgrade" className="btn-primary w-full" onClick={() => setShowUpsell(false)}>
+          See ClockWise Pro
+        </Link>
+      </Modal>
+
       <ConfirmDialog
         open={confirmDelete !== null}
         onClose={() => setConfirmDelete(null)}
@@ -187,6 +215,6 @@ export function TemplatesPage() {
         confirmLabel="Delete"
         variant="danger"
       />
-    </div>
+    </PageFrame>
   );
 }

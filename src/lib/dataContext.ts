@@ -1,6 +1,7 @@
 import { createContext } from 'react';
 import type { Project, Session, Task, TimerSettings, TimerTemplate } from '@/types';
 import type { DayTotals } from '@/lib/daily';
+import type { Entitlement } from '@/lib/plan';
 
 export interface DataContextValue {
   projects: Project[];
@@ -31,6 +32,8 @@ export interface DataContextValue {
   dailyTotals: Map<string, DayTotals>;
   /** True while the summaries are first built from the full history (once per account). */
   summariesBuilding: boolean;
+  /** Pro granted by the server, if any (see lib/plan.ts). */
+  entitlement: Entitlement | null;
 }
 
 export const DataContext = createContext<DataContextValue | null>(null);

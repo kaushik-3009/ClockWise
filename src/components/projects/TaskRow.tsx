@@ -42,7 +42,7 @@ export const TaskRow = memo(function TaskRow({
 
   return (
     <div className={cn('flex flex-col rounded-md border border-border-base bg-bg-card', className)}>
-      <div className="flex items-center gap-1 py-1.5 pl-1.5 pr-2 sm:gap-2">
+      <div className="flex items-center gap-1 py-1.5 pl-1.5 pr-3 sm:gap-2">
         {onToggleComplete && (
           <button
             type="button"
@@ -52,11 +52,11 @@ export const TaskRow = memo(function TaskRow({
               task.is_completed ? `Mark "${task.name}" as not done` : `Mark "${task.name}" as done`
             }
             onClick={() => onToggleComplete(!task.is_completed)}
-            className="flex h-11 w-11 shrink-0 items-center justify-center"
+            className="group flex h-11 w-11 shrink-0 items-center justify-center outline-none"
           >
             <span
               className={cn(
-                'flex h-5 w-5 items-center justify-center rounded-full border-2 transition-colors',
+                'flex h-5 w-5 items-center justify-center rounded-full border-2 transition-colors group-focus-visible:ring-2 group-focus-visible:ring-brand-text group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-bg-card',
                 task.is_completed ? 'border-success bg-success text-white' : 'border-border-input'
               )}
             >
@@ -153,6 +153,10 @@ export const TaskRow = memo(function TaskRow({
             >
               <Trash2 className="h-4 w-4" />
             </button>
+          )}
+          {/* Done tasks keep an empty Play slot, so the icons line up with the rows above. */}
+          {onPlay && task.is_completed && (
+            <span className="ml-0.5 h-11 w-11 shrink-0" aria-hidden="true" />
           )}
           {onPlay && !task.is_completed && (
             <button

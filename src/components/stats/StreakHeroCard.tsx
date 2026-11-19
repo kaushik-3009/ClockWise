@@ -23,7 +23,7 @@ export function StreakHeroCard({ streak, longest, lastWeek, className }: StreakH
   return (
     <section
       aria-label="Current streak"
-      className={cn('rounded-2xl border border-brand-alpha bg-brand-light p-5', className)}
+      className={cn('rounded-lg border border-brand-alpha bg-brand-light p-5', className)}
     >
       <div className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-brand-text">
         <Flame className="h-4 w-4" aria-hidden="true" />
@@ -40,7 +40,7 @@ export function StreakHeroCard({ streak, longest, lastWeek, className }: StreakH
           <li
             key={d.date}
             className={cn(
-              'flex flex-col items-center gap-1 rounded-xl py-2 text-xs font-bold',
+              'flex flex-col items-center gap-1 rounded-md py-2 text-xs font-bold',
               d.active ? 'bg-brand-solid text-white' : 'bg-bg-tertiary text-text-sub',
               d.isToday && 'ring-2 ring-text-base ring-offset-1 ring-offset-brand-light'
             )}
