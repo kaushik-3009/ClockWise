@@ -5,19 +5,27 @@ interface KpiCardProps {
   value: string;
   /** Small caption under the value (e.g. a comparison). */
   footnote?: React.ReactNode;
+  /** A smaller tile for summary rows above a list (History). */
+  compact?: boolean;
   className?: string;
 }
 
-export function KpiCard({ label, value, footnote, className }: KpiCardProps) {
+export function KpiCard({ label, value, footnote, compact = false, className }: KpiCardProps) {
   return (
     <div
       className={cn(
-        'flex flex-col gap-2 rounded-lg border border-border-base bg-bg-card p-4 sm:p-5',
+        'flex flex-col gap-2 rounded-lg border border-border-base bg-bg-card',
+        compact ? 'p-4' : 'p-4 sm:p-5',
         className
       )}
     >
       <div className="text-sm font-semibold text-text-sub">{label}</div>
-      <div className="font-display text-3xl font-extrabold leading-none text-text-base sm:text-[34px]">
+      <div
+        className={cn(
+          'font-display font-black italic leading-none text-text-base',
+          compact ? 'text-2xl sm:text-[28px]' : 'text-3xl sm:text-[34px]'
+        )}
+      >
         {value}
       </div>
       {footnote && <div className="text-xs font-semibold leading-snug">{footnote}</div>}

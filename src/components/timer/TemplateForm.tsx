@@ -18,7 +18,7 @@ const FIELDS = [
   { key: 'focus_minutes', label: 'Focus', suffix: 'min', min: 1, max: 180 },
   { key: 'short_break_minutes', label: 'Short break', suffix: 'min', min: 1, max: 60 },
   { key: 'long_break_minutes', label: 'Long break', suffix: 'min', min: 1, max: 120 },
-  { key: 'phases_per_session', label: 'Phases per session', suffix: '', min: 1, max: 24 },
+  { key: 'phases_per_session', label: 'Phases per round', suffix: '', min: 1, max: 24 },
   { key: 'long_break_after_n', label: 'Long break after every', suffix: 'focus', min: 1, max: 12 },
 ] as const;
 
@@ -129,7 +129,7 @@ export function TemplateForm({ open, template, onClose, onSave }: TemplateFormPr
 
         <p className="text-sm text-text-sub" aria-live="polite">
           {preview !== null
-            ? `One session lasts ${formatDuration(preview)}.`
+            ? `One round lasts ${formatDuration(preview)}.`
             : 'Use whole numbers within each field’s range.'}
         </p>
         {error && <p className="text-sm text-error-text">{error}</p>}

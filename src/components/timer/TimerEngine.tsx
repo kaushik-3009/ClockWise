@@ -119,7 +119,7 @@ export function TimerEngine() {
       const paused = status === 'paused' ? ' (paused)' : '';
       document.title = `${formatMMSS(remaining)} · ${PHASE_TITLE[phaseType]}${paused} — ClockWise`;
     } else if (status === 'session_complete' && pageTitle === 'Timer') {
-      document.title = 'Session complete — ClockWise';
+      document.title = 'Round complete — ClockWise';
     } else {
       document.title = pageTitle ? `${pageTitle} — ClockWise` : 'ClockWise';
     }

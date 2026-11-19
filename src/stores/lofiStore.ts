@@ -34,7 +34,7 @@ function getPlayer(): YouTubeAudioPlayer {
       'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
     document.body.appendChild(mount);
     player = new YouTubeAudioPlayer(mount, () =>
-      useLofiStore.setState({ error: "That stream isn't available — try another station." })
+      useLofiStore.setState({ error: 'That stream isn’t available — try another station.' })
     );
   }
   return player;
@@ -46,7 +46,7 @@ function discardPlayer() {
   initialized = false;
 }
 
-const FAILED = "Couldn't load music. Check your connection or try another station.";
+const FAILED = 'Couldn’t load music. Check your connection or try another station.';
 
 export const useLofiStore = create<LofiState>((set, get) => ({
   stationIdx: 0,

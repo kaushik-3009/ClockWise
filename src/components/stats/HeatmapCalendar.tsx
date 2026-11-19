@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { rovingKeyDown } from '@/lib/roving';
+import { Segmented } from '@/components/ui/Segmented';
 import { useDailyTotals } from '@/hooks/useDailyTotals';
 import { usePlan } from '@/hooks/usePlan';
 import { focusByDay } from '@/lib/daily';
@@ -23,6 +23,11 @@ function cellLabel(key: string): string {
 import { cn } from '@/lib/cn';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+
+const VIEW_OPTIONS = [
+  { value: 'month', label: 'Month' },
+  { value: 'year', label: 'Year' },
+] as const;
 
 const MONTH_SHORT = [
   'Jan',
@@ -276,50 +281,18 @@ export function HeatmapCalendar() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            className="flex overflow-hidden rounded-md border border-border-input"
-            role="radiogroup"
+          <Segmented
             aria-label="Heatmap view"
-          >
-            <button
-              type="button"
-              role="radio"
-              aria-checked={viewMode === 'month'}
-              tabIndex={viewMode === 'month' ? 0 : -1}
-              onKeyDown={rovingKeyDown}
-              onClick={() => setViewMode('month')}
-              className={cn(
-                'min-h-11 px-3 text-sm font-medium transition-colors',
-                viewMode === 'month'
-                  ? 'bg-brand-solid text-white'
-                  : 'text-text-sub hover:text-text-base hover:bg-bg-secondary'
-              )}
-            >
-              Month
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={viewMode === 'year'}
-              tabIndex={viewMode === 'year' ? 0 : -1}
-              onKeyDown={rovingKeyDown}
-              onClick={() => setViewMode('year')}
-              className={cn(
-                'min-h-11 px-3 text-sm font-medium transition-colors',
-                viewMode === 'year'
-                  ? 'bg-brand-solid text-white'
-                  : 'text-text-sub hover:text-text-base hover:bg-bg-secondary'
-              )}
-            >
-              Year
-            </button>
-          </div>
+            options={VIEW_OPTIONS}
+            value={viewMode}
+            onChange={setViewMode}
+          />
 
           <select
             value={currentMonth.getFullYear()}
             onChange={(e) => setYear(Number(e.target.value))}
             aria-label="Year"
-            className="field h-11 w-auto pr-8"
+            className="field h-11 w-auto bg-transparent pr-8"
           >
             {years.map((y) => (
               <option key={y} value={y}>

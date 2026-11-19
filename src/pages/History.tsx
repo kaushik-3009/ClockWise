@@ -26,6 +26,7 @@ import { TaskRowSkeleton } from '@/components/ui/Skeleton';
 import { toast } from '@/components/ui/Toast';
 import { cn } from '@/lib/cn';
 import type { Session, PhaseType } from '@/types';
+import { KpiCard } from '@/components/stats/StatCard';
 import { PageFrame } from '@/components/layout/PageFrame';
 
 const TYPE_LABEL: Record<PhaseType, string> = {
@@ -311,7 +312,7 @@ export function HistoryPage() {
       )}
 
       {filteredSessions.length > 0 && (
-        <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
             ['Focus time', formatDuration(summary.focusSeconds)],
             ['Focus sessions', String(summary.focusSessions)],
@@ -323,12 +324,9 @@ export function HistoryPage() {
             ],
             ['Break time', formatDuration(summary.breakSeconds)],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-md border border-border-base bg-bg-card p-3">
-              <dt className="mb-1 text-xs text-text-sub">{label}</dt>
-              <dd className="text-lg font-semibold text-text-base">{value}</dd>
-            </div>
+            <KpiCard key={label} label={label} value={value} compact />
           ))}
-        </dl>
+        </div>
       )}
 
       {loading ? (
@@ -529,7 +527,7 @@ export function HistoryPage() {
             editSession(editingSession.id, draft);
           } else {
             addSession({ ...draft, phase_number: 1 });
-            toast.success('Session logged.');
+            toast.success('Time logged.');
           }
         }}
       />

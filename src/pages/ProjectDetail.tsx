@@ -173,7 +173,8 @@ export function ProjectDetailPage() {
               <span className="font-display text-3xl font-bold italic text-text-base">
                 {formatDuration(totalFocusSeconds)}
               </span>{' '}
-              focused · {completedCount} focus {completedCount === 1 ? 'phase' : 'phases'} finished
+              focused · {completedCount} focus {completedCount === 1 ? 'session' : 'sessions'}{' '}
+              finished
             </p>
           )}
         </div>

@@ -53,6 +53,10 @@ describe('formatDuration', () => {
   it('formats zero', () => {
     expect(formatDuration(0)).toBe('0m');
   });
+
+  it('shows under a minute as <1m', () => {
+    expect(formatDuration(30)).toBe('<1m');
+  });
 });
 
 describe('formatDurationShort', () => {

@@ -28,7 +28,7 @@ export function useProjects() {
     (data: { name: string; description?: string; color: ProjectColor }): Project => {
       if (!uid) throw new Error('Not authenticated');
       const { project, written } = createProject(uid, data);
-      reportFailure(written, `Couldn't save project "${data.name}"`);
+      reportFailure(written, `Couldn’t save project "${data.name}"`);
       return project;
     },
     [uid]
@@ -37,7 +37,7 @@ export function useProjects() {
   const editProject = useCallback(
     (id: string, changes: Partial<Omit<Project, 'id' | 'user_id'>>) => {
       if (!uid) return;
-      reportFailure(updateProject(uid, id, changes), "Couldn't update project");
+      reportFailure(updateProject(uid, id, changes), 'Couldn’t update project');
     },
     [uid]
   );
@@ -45,7 +45,7 @@ export function useProjects() {
   const removeProject = useCallback(
     (id: string) => {
       if (!uid) return;
-      reportFailure(deleteProject(uid, id), "Couldn't delete project");
+      reportFailure(deleteProject(uid, id), 'Couldn’t delete project');
     },
     [uid]
   );
@@ -53,7 +53,7 @@ export function useProjects() {
   const archive = useCallback(
     (id: string) => {
       if (!uid) return;
-      reportFailure(archiveProject(uid, id), "Couldn't archive project");
+      reportFailure(archiveProject(uid, id), 'Couldn’t archive project');
     },
     [uid]
   );
@@ -61,7 +61,7 @@ export function useProjects() {
   const unarchive = useCallback(
     (id: string) => {
       if (!uid) return;
-      reportFailure(unarchiveProject(uid, id), "Couldn't restore project");
+      reportFailure(unarchiveProject(uid, id), 'Couldn’t restore project');
     },
     [uid]
   );

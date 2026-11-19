@@ -174,6 +174,9 @@ export function StatisticsPage() {
   const avgSession =
     stats.sessions_started > 0 ? Math.round(stats.focus_seconds / stats.sessions_started) : 0;
 
+  const hasPeriodData =
+    stats.sessions_started > 0 || stats.focus_seconds > 0 || stats.break_seconds > 0;
+
   if (loading || dailyLoading) {
     return (
       <PageFrame>
@@ -191,23 +194,27 @@ export function StatisticsPage() {
   // Older history (beyond the loaded window) still counts as having history.
   if (allSessions.length === 0 && daily.size === 0) {
     return (
-      <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-16 text-center">
-        <h1 className="sr-only">Statistics</h1>
-        <BarChart3 className="mb-4 h-12 w-12 text-text-muted" aria-hidden="true" />
-        <p className="mb-1 text-lg font-medium text-text-base">Your statistics will appear here</p>
-        <p className="mb-5 text-sm text-text-sub">
-          Finish a focus session and you’ll see where your time goes — by day, project and week.
-        </p>
-        <Link to="/timer" className="btn-primary">
-          Start a focus session
-        </Link>
-      </div>
+      <PageFrame>
+        <h1 className="mb-6 text-2xl font-semibold text-text-base">Statistics</h1>
+        <div className="mx-auto flex max-w-lg flex-col items-center py-10 text-center">
+          <BarChart3 className="mb-4 h-12 w-12 text-text-muted" aria-hidden="true" />
+          <p className="mb-1 text-lg font-medium text-text-base">
+            Your statistics will appear here
+          </p>
+          <p className="mb-5 text-balance text-sm text-text-sub">
+            Finish a focus session and you’ll see where your time goes — by day, project and week.
+          </p>
+          <Link to="/timer" className="btn-primary">
+            Start a focus session
+          </Link>
+        </div>
+      </PageFrame>
     );
   }
 
   return (
     <PageFrame>
-      <h1 className="mb-4 text-2xl font-semibold text-text-base">Statistics</h1>
+      <h1 className="mb-6 text-2xl font-semibold text-text-base">Statistics</h1>
       <PeriodHeader
         label={nav.label}
         onPrev={nav.prev}
@@ -226,7 +233,7 @@ export function StatisticsPage() {
       ) : (
         <>
           {clippedFrom !== null && (
-            <p className="mb-4 rounded-md border border-border-base bg-bg-secondary px-4 py-3 text-sm text-text-sub">
+            <p className="mb-6 rounded-md border border-border-base bg-bg-secondary px-4 py-3 text-sm text-text-sub">
               Showing{' '}
               {new Date(clippedFrom).toLocaleDateString(undefined, {
                 month: 'short',
@@ -313,32 +320,46 @@ export function StatisticsPage() {
             />
           </div>
 
-          <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
-            <FocusTimeChart
-              data={buckets}
-              highlightDay={highlight}
-              subtitle={granularity === 'day' ? 'Focus time by hour started' : 'Focus time per day'}
-            />
-            <FocusVsBreakDonut
-              focusSeconds={stats.focus_seconds}
-              breakSeconds={stats.break_seconds}
-            />
-          </div>
+          {/* The charts are one group: tighter gaps inside it than between page sections. */}
+          <div className="flex flex-col gap-4">
+            {!hasPeriodData ? (
+              // One short note instead of four empty chart cards.
+              <p className="rounded-lg border border-dashed border-border-base p-8 text-center text-sm text-text-sub">
+                No focus sessions in this period. Try another {granularity}.
+              </p>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+                  <FocusTimeChart
+                    data={buckets}
+                    highlightDay={highlight}
+                    subtitle={
+                      granularity === 'day' ? 'Focus time by hour started' : 'Focus time per day'
+                    }
+                  />
+                  <FocusVsBreakDonut
+                    focusSeconds={stats.focus_seconds}
+                    breakSeconds={stats.break_seconds}
+                  />
+                </div>
 
-          <div className="mb-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
-            <SessionsChart
-              data={buckets}
-              highlightDay={highlight}
-              subtitle={
-                granularity === 'day'
-                  ? 'Started vs finished, by hour'
-                  : 'Started vs finished, per day'
-              }
-            />
-            <FocusDistribution items={distribution.items} topNShare={top2Share} />
-          </div>
+                <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+                  <SessionsChart
+                    data={buckets}
+                    highlightDay={highlight}
+                    subtitle={
+                      granularity === 'day'
+                        ? 'Started vs finished, by hour'
+                        : 'Started vs finished, per day'
+                    }
+                  />
+                  <FocusDistribution items={distribution.items} topNShare={top2Share} />
+                </div>
+              </>
+            )}
 
-          <TrendChart data={trendData} />
+            <TrendChart data={trendData} />
+          </div>
         </>
       )}
     </PageFrame>

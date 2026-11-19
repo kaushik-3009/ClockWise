@@ -23,7 +23,7 @@ export function useSettings() {
       useTimerStore.getState().setSettings(next);
       const ref = doc(getFirebaseFirestore(), 'users', uid, 'settings', 'default');
       if (loaded) {
-        reportFailure(setDoc(ref, next), "Couldn't save settings");
+        reportFailure(setDoc(ref, next), 'Couldn’t save settings');
         return;
       }
       // Before the stored settings arrive, the rest of `next` is only defaults:
@@ -35,7 +35,7 @@ export function useSettings() {
         if (err?.code === 'not-found') return setDoc(ref, next);
         throw err;
       });
-      reportFailure(write, "Couldn't save settings");
+      reportFailure(write, 'Couldn’t save settings');
     },
     [uid, loaded]
   );

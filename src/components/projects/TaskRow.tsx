@@ -105,7 +105,7 @@ export const TaskRow = memo(function TaskRow({
             </span>
             {task.estimated_pomodoros ? (
               <span>
-                {completedPomodoros}/{task.estimated_pomodoros} pomodoros
+                {completedPomodoros} of {task.estimated_pomodoros} focus sessions
               </span>
             ) : null}
           </div>

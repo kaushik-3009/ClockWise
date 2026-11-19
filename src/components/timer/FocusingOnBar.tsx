@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Layers } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { TaskPicker } from './TaskPicker';
+import { focusPillClass } from '@/components/ui/focusPill';
 
 interface FocusingOnBarProps {
   projectName?: string;
@@ -27,14 +28,7 @@ export function FocusingOnBar({
     <>
       <button
         onClick={() => setPickerOpen(true)}
-        className={cn(
-          'inline-flex items-center gap-2 h-11 max-w-full px-4 3xl:px-5 rounded-pill',
-          'border border-border-strong bg-bg-secondary',
-          'text-sm 3xl:text-base transition-colors duration-fast',
-          isSet ? 'text-text-base' : 'text-text-muted',
-          'hover:border-text-sub',
-          className
-        )}
+        className={focusPillClass('md', isSet, cn('max-w-full', className))}
       >
         {isSet && projectColor ? (
           <span
@@ -45,7 +39,7 @@ export function FocusingOnBar({
           <Layers className="w-4 h-4 shrink-0" />
         )}
         <span className="truncate max-w-[260px] 3xl:max-w-[320px]">
-          {isSet ? projectName : "I'm focusing on…"}
+          {isSet ? projectName : 'I’m focusing on…'}
         </span>
       </button>
 

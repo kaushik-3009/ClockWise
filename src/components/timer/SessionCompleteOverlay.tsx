@@ -23,18 +23,18 @@ export function SessionCompleteOverlay({
 }: SessionCompleteOverlayProps) {
   const message =
     phasesCompleted === 0
-      ? 'Session ended. No phases were finished this time.'
+      ? 'Round ended. No phases were finished this time.'
       : phasesCompleted < totalPhases
-        ? `Session ended early, with ${phasesCompleted} of ${totalPhases} phases finished.`
+        ? `Round ended early, with ${phasesCompleted} of ${totalPhases} phases finished.`
         : projectName
-          ? `Nice work on ${projectName} — that was a full session.`
-          : 'Nice work — that was a full session.';
+          ? `Nice work on ${projectName} — that was a full round.`
+          : 'Nice work — that was a full round.';
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title="Session complete"
+      title="Round complete"
       className="max-w-[420px]"
       // In the fixed footer, so it stays visible on short (landscape) screens.
       footer={
@@ -46,7 +46,7 @@ export function SessionCompleteOverlay({
           }}
           className="h-12 w-full rounded-md bg-brand-solid text-sm font-semibold text-white transition-colors hover:brightness-90"
         >
-          Start a new session
+          Start a new round
         </button>
       }
     >
@@ -61,13 +61,13 @@ export function SessionCompleteOverlay({
 
         <dl className="grid grid-cols-2 gap-3">
           <div className="rounded-lg bg-bg-secondary p-4 [@media(max-height:500px)]:p-3">
-            <dd className="font-display text-2xl font-bold text-text-base">
+            <dd className="font-display text-2xl font-bold italic text-text-base">
               {formatDuration(focusSeconds)}
             </dd>
             <dt className="mt-1 text-xs text-text-sub">Focus time</dt>
           </div>
           <div className="rounded-lg bg-bg-secondary p-4 [@media(max-height:500px)]:p-3">
-            <dd className="font-display text-2xl font-bold text-text-base">
+            <dd className="font-display text-2xl font-bold italic text-text-base">
               {phasesCompleted} of {totalPhases}
             </dd>
             <dt className="mt-1 text-xs text-text-sub">Phases finished</dt>

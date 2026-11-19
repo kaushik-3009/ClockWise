@@ -14,7 +14,14 @@ export type PlanSource = 'paywall_off' | 'subscription' | 'lifetime' | 'launch_g
 export const PAYWALL_ENABLED = import.meta.env.VITE_PAYWALL === 'true';
 
 /** Accounts created before this date get Pro free for LAUNCH_GRANT_DAYS from it. */
-const LAUNCH_DATE = Date.parse(import.meta.env.VITE_PAYWALL_LAUNCH ?? '');
+/** A plain YYYY-MM-DD is midnight local time (Date.parse would make it UTC). */
+export function parseLaunchDate(value: string | undefined): number {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '');
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+  return Date.parse(value ?? '');
+}
+
+const LAUNCH_DATE = parseLaunchDate(import.meta.env.VITE_PAYWALL_LAUNCH);
 const LAUNCH_GRANT_DAYS = 90;
 const DAY_MS = 86_400_000;
 

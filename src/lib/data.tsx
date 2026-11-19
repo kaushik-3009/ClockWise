@@ -82,8 +82,8 @@ function reportListenerError(source: string, err: FirestoreError) {
   }
   toast.error(
     err.code === 'permission-denied'
-      ? 'You no longer have access to this data. Try signing in again.'
-      : `Couldn't load your ${source}. Check your connection.`
+      ? 'You no longer have access to this data. Try logging in again.'
+      : `Couldn’t load your ${source}. Check your connection.`
   );
 }
 
@@ -206,7 +206,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           setSummaries(next);
           done('daily');
         },
-        fail('daily', 'history summary')
+        fail('daily', 'past activity')
       ),
       // Pro status, written only by the server (payment webhook).
       onSnapshot(

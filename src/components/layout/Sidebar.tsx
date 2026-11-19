@@ -126,15 +126,16 @@ export function Sidebar() {
 
       {!collapsed && goalHours > 0 && (
         <div className="px-4 pb-4">
-          <div className="rounded-md bg-bg-secondary p-3">
+          {/* Styled like the goal card on Statistics. */}
+          <div className="rounded-lg border border-border-base bg-bg-card p-3">
             <div className="mb-1.5 flex items-center justify-between">
               <span className="text-xs font-medium text-text-sub">Weekly goal</span>
               <span className="text-xs text-text-sub">
-                {formatDuration(weekFocusSeconds)} / {goalHours}h
+                {formatDuration(weekFocusSeconds)} of {goalHours}h
               </span>
             </div>
             <div
-              className="h-1.5 overflow-hidden rounded-full bg-bg-tertiary"
+              className="h-2 overflow-hidden rounded-full bg-bg-tertiary"
               role="progressbar"
               aria-label="Weekly goal progress"
               aria-valuenow={Math.round(goalPct)}

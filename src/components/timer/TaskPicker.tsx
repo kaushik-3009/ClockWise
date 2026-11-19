@@ -206,10 +206,10 @@ export function TaskPicker({
                       <p className="text-xs text-text-sub truncate">{project.description}</p>
                     )}
                   </div>
-                  {isProjectSelected && !selectedTaskId && (
+                  {/* Always one icon, so rows don't shift when a task is picked. */}
+                  {isProjectSelected && !selectedTaskId ? (
                     <Check className="w-4 h-4 text-brand-text shrink-0" />
-                  )}
-                  {!isProjectSelected && !selectedTaskId && (
+                  ) : (
                     <Layers className="w-4 h-4 text-text-muted shrink-0" />
                   )}
                 </button>

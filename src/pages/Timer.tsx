@@ -32,7 +32,7 @@ const STATUS_ANNOUNCEMENT: Record<string, string> = {
   running: 'Timer running',
   paused: 'Timer paused',
   idle: 'Timer ready',
-  session_complete: 'Session complete',
+  session_complete: 'Round complete',
 };
 
 const PHASE_NAME = { focus: 'Focus', short_break: 'Short break', long_break: 'Long break' };
@@ -229,7 +229,7 @@ export function TimerPage() {
           timerReset();
         }}
         title="Reset the timer?"
-        description="The time you've spent in this phase so far will be saved to your history as an unfinished session, and the session will start over."
+        description="The time you’ve spent in this phase will be saved to your history as an unfinished session, and the timer will start again from phase 1."
         confirmLabel="Reset"
       />
     </div>

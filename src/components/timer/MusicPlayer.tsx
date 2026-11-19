@@ -28,7 +28,7 @@ type Ambient = Exclude<TimerSettings['ambient_sound'], 'off'>;
 
 const AMBIENT_OPTIONS: { value: Ambient; label: string; icon: typeof CloudRain }[] = [
   { value: 'rain', label: 'Rain', icon: CloudRain },
-  { value: 'cafe', label: 'Cafe murmur', icon: Coffee },
+  { value: 'cafe', label: 'Café murmur', icon: Coffee },
   { value: 'white', label: 'White noise', icon: Wind },
   { value: 'brown', label: 'Brown noise', icon: Waves },
 ];

@@ -5,12 +5,13 @@ import { Logo } from '@/components/brand/Logo';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { FREE_LIMITS, PAYWALL_ENABLED, PRICES } from '@/lib/plan';
 
+// The same green scale as the app's activity heatmap (HEATMAP_GREEN in lib/stats).
 const HEAT_SHADES = [
-  'var(--bg-tertiary)',
-  'color-mix(in srgb, var(--color-brand) 25%, transparent)',
-  'color-mix(in srgb, var(--color-brand) 45%, transparent)',
-  'color-mix(in srgb, var(--color-brand) 70%, transparent)',
-  'var(--color-brand)',
+  'var(--heatmap-0)',
+  'var(--heatmap-1)',
+  'var(--heatmap-2)',
+  'var(--heatmap-3)',
+  'var(--heatmap-4)',
 ];
 
 // Deterministic pseudo-random pattern so the illustration is stable between renders.
@@ -144,7 +145,7 @@ export function LandingPage() {
             <div className="text-center mb-12">
               <h2
                 id="features-title"
-                className="font-display font-bold text-[clamp(32px,5vw,48px)] leading-tight tracking-tight mb-4"
+                className="font-display font-bold italic text-[clamp(32px,5vw,48px)] leading-tight tracking-tight mb-4"
               >
                 Everything you need.
                 <br />
@@ -209,7 +210,7 @@ export function LandingPage() {
             <div>
               <h2
                 id="stats-title"
-                className="font-display font-bold text-[clamp(28px,4vw,40px)] leading-tight tracking-tight mb-4"
+                className="font-display font-bold italic text-[clamp(28px,4vw,40px)] leading-tight tracking-tight mb-4"
               >
                 See where your
                 <br />
@@ -242,7 +243,7 @@ export function LandingPage() {
                     <div className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-1">
                       {s.label}
                     </div>
-                    <div className="font-display text-3xl font-bold leading-none sm:text-4xl">
+                    <div className="font-display text-3xl font-bold italic leading-none sm:text-4xl">
                       {s.value}
                     </div>
                     <div className="mt-1 text-xs font-semibold text-success-text">{s.delta}</div>
@@ -289,6 +290,7 @@ export function LandingPage() {
 
 const FREE_FEATURES = [
   'Timer, projects and tasks',
+  'Your full session history and project totals',
   'Sync across devices, works offline',
   'Export your data (JSON, CSV)',
   `Statistics and Insights for the last ${FREE_LIMITS.statsDays} days`,
@@ -350,7 +352,7 @@ function PricingSection() {
         <div className="mb-12 text-center">
           <h2
             id="pricing-title"
-            className="mb-4 font-display text-[clamp(32px,5vw,48px)] font-bold leading-tight tracking-tight"
+            className="mb-4 font-display text-[clamp(32px,5vw,48px)] font-bold italic leading-tight tracking-tight"
           >
             Free to use. Pro if you want more.
           </h2>

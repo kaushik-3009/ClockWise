@@ -28,7 +28,7 @@ function apply(fx: TimerEffects): Promise<void>[] {
       // phase write one session instead of two.
       const id = `t-${record.started_at}-${record.phase_number}-${record.type}`;
       const { written } = createSession(owner_uid, record, id);
-      reportFailure(written, "Couldn't save a finished session to your history");
+      reportFailure(written, 'Couldn’t save a finished session to your history');
       writes.push(written);
     }
   }

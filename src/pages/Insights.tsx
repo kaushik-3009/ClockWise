@@ -10,14 +10,12 @@ import { usePlan } from '@/hooks/usePlan';
 import { freeStatsCutoff } from '@/lib/plan';
 import { ProUpsell } from '@/components/ui/ProUpsell';
 import { useDailyTotals } from '@/hooks/useDailyTotals';
-import { focusByDay } from '@/lib/daily';
 import { useProjects } from '@/hooks/useProjects';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { comparedToLabel, usePeriod } from '@/lib/period';
 import { formatDuration } from '@/lib/time';
 import {
   computeBestDay,
-  computeBestMonth,
   computeConsistency,
   computePeriodStats,
   deltaPercent,
@@ -25,6 +23,7 @@ import {
   projectDistribution,
 } from '@/lib/stats';
 import { PageFrame } from '@/components/layout/PageFrame';
+import { cn } from '@/lib/cn';
 
 const DAYPARTS = [
   { id: 'morning', label: 'Morning', range: '5am–12pm', from: 5, to: 12 },
@@ -109,13 +108,6 @@ export function InsightsPage() {
     [sessions, period]
   );
   const { daily, loading: dailyLoading } = useDailyTotals();
-  // All-time records are Pro; the free plan sees this year's (as on Streaks).
-  const bestMonth = useMemo(() => {
-    const byDay = focusByDay(daily);
-    if (isPro) return computeBestMonth(byDay);
-    const year = String(new Date().getFullYear());
-    return computeBestMonth(new Map([...byDay].filter(([key]) => key.startsWith(year))));
-  }, [daily, isPro]);
   const topProject = useMemo(
     () => projectDistribution(sessions, projects, period.start, period.end).items[0],
     [sessions, projects, period]
@@ -144,7 +136,11 @@ export function InsightsPage() {
   const bestDaypart = [...dayparts].sort((a, b) => b.seconds - a.seconds)[0];
 
   const longest = useMemo(
-    () => periodFocus.reduce((max, s) => Math.max(max, s.duration_seconds), 0),
+    () =>
+      periodFocus.reduce<(typeof periodFocus)[number] | null>(
+        (best, s) => (!best || s.duration_seconds > best.duration_seconds ? s : best),
+        null
+      ),
     [periodFocus]
   );
 
@@ -161,25 +157,32 @@ export function InsightsPage() {
   // Older history (beyond the loaded window) still counts as having history.
   if (allSessions.length === 0 && daily.size === 0) {
     return (
-      <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-16 text-center">
-        <h1 className="sr-only">Insights</h1>
-        <Lightbulb className="mb-4 h-12 w-12 text-text-muted" aria-hidden="true" />
-        <p className="mb-1 text-lg font-medium text-text-base">Insights need a little history</p>
-        <p className="mb-5 text-sm text-text-sub">
-          After a few focus sessions you’ll see when you focus best and how consistent you are.
-        </p>
-        <Link to="/timer" className="btn-primary">
-          Start a focus session
-        </Link>
-      </div>
+      <PageFrame>
+        <div className="mb-6">
+          <h1 className="text-2xl font-semibold text-text-base">Insights</h1>
+          <p className="text-sm text-text-sub">When and how you focus best.</p>
+        </div>
+        <div className="mx-auto flex max-w-lg flex-col items-center py-10 text-center">
+          <Lightbulb className="mb-4 h-12 w-12 text-text-muted" aria-hidden="true" />
+          <p className="mb-1 text-lg font-medium text-text-base">Insights need a little history</p>
+          <p className="mb-5 text-balance text-sm text-text-sub">
+            After a few focus sessions you’ll see when you focus best and how consistent you are.
+          </p>
+          <Link to="/timer" className="btn-primary">
+            Start a focus session
+          </Link>
+        </div>
+      </PageFrame>
     );
   }
 
   const hasPeriodData = periodFocus.length > 0;
+  const isDay = granularity === 'day';
+  const focusedDays = `${consistency.activeDays} of ${consistency.totalDays} ${consistency.totalDays === 1 ? 'day' : 'days'}`;
 
   return (
     <PageFrame>
-      <div className="mb-4">
+      <div className="mb-6">
         <h1 className="text-2xl font-semibold text-text-base">Insights</h1>
         <p className="text-sm text-text-sub">When and how you focus best.</p>
       </div>
@@ -201,7 +204,7 @@ export function InsightsPage() {
       ) : (
         <>
           {clippedFrom !== null && (
-            <p className="mb-4 rounded-md border border-border-base bg-bg-secondary px-4 py-3 text-sm text-text-sub">
+            <p className="mb-6 rounded-md border border-border-base bg-bg-secondary px-4 py-3 text-sm text-text-sub">
               Showing{' '}
               {new Date(clippedFrom).toLocaleDateString(undefined, {
                 month: 'short',
@@ -220,7 +223,9 @@ export function InsightsPage() {
             </p>
           ) : (
             <>
-              <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+              <div
+                className={cn('mb-6 grid grid-cols-2 gap-3 sm:gap-4', !isDay && 'xl:grid-cols-4')}
+              >
                 <KpiCard
                   label="Focus time"
                   value={formatDuration(stats.focus_seconds)}
@@ -233,29 +238,44 @@ export function InsightsPage() {
                     )
                   }
                 />
-                <KpiCard
-                  label="Active days"
-                  value={`${consistency.activeDays}/${consistency.totalDays}`}
-                  footnote={
-                    <span className="text-text-sub">{consistency.pct}% of days so far</span>
-                  }
-                />
-                <KpiCard
-                  label="Strongest weekday"
-                  value={bestDay ? bestDay.name.slice(0, 3) : '—'}
-                  footnote={
-                    <span className="text-text-sub">
-                      {bestDay ? `${formatDuration(bestDay.seconds)} focused` : 'No focus yet'}
-                    </span>
-                  }
-                />
+                {/* Consistency and weekdays say nothing about a single day. */}
+                {!isDay && (
+                  <KpiCard
+                    label="Active days"
+                    value={`${consistency.activeDays} of ${consistency.totalDays}`}
+                    footnote={
+                      <span className="text-text-sub">
+                        {consistency.pct}% of days{isCurrent ? ' so far' : ''}
+                      </span>
+                    }
+                  />
+                )}
+                {!isDay && (
+                  <KpiCard
+                    label="Strongest weekday"
+                    value={bestDay ? bestDay.name : '—'}
+                    footnote={
+                      <span className="text-text-sub">
+                        {bestDay ? `${formatDuration(bestDay.seconds)} focused` : 'No focus yet'}
+                      </span>
+                    }
+                  />
+                )}
                 <KpiCard
                   label="Longest session"
-                  value={longest > 0 ? formatDuration(longest) : '—'}
+                  value={longest ? formatDuration(longest.duration_seconds) : '—'}
                   footnote={
-                    <span className="text-text-sub">
-                      Best month{isPro ? '' : ' this year'}: {bestMonth.name}
-                    </span>
+                    longest && (
+                      <span className="text-text-sub">
+                        {isDay ? 'Started ' : 'On '}
+                        {new Date(longest.started_at).toLocaleString(
+                          undefined,
+                          isDay
+                            ? { hour: 'numeric', minute: '2-digit' }
+                            : { weekday: 'short', month: 'short', day: 'numeric' }
+                        )}
+                      </span>
+                    )
                   }
                 />
               </div>
@@ -300,17 +320,21 @@ export function InsightsPage() {
                 </Recommendation>
                 {topProject && (
                   <Recommendation icon={Calendar} title="Where your time went">
-                    {topProject.name} took {topProject.pct}% of your focus this {granularity}
+                    {topProject.name} took {topProject.pct}% of your focus{' '}
+                    {isCurrent ? 'this' : 'that'} {granularity}
                     {topProject.pct >= 70 ? ' — make sure other priorities aren’t slipping.' : '.'}
                   </Recommendation>
                 )}
-                <Recommendation icon={Target} title="Consistency">
-                  {consistency.pct >= 70
-                    ? `You focused on ${consistency.activeDays} of ${consistency.totalDays} days. That’s a strong habit.`
-                    : consistency.pct >= 40
-                      ? `You focused on ${consistency.activeDays} of ${consistency.totalDays} days. A short session on the quiet days would build momentum.`
-                      : `You focused on ${consistency.activeDays} of ${consistency.totalDays} days. Try one 25-minute session a day to build the habit.`}
-                </Recommendation>
+                {!isDay && (
+                  <Recommendation icon={Target} title="Consistency">
+                    {`You focused on ${focusedDays}. `}
+                    {consistency.pct >= 70
+                      ? 'That’s a strong habit.'
+                      : consistency.pct >= 40
+                        ? 'A short session on the quiet days would build momentum.'
+                        : 'Try one focus session a day to build the habit.'}
+                  </Recommendation>
+                )}
               </div>
             </>
           )}

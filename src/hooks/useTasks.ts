@@ -27,7 +27,7 @@ export function useTasks(projectId?: string) {
         ...data,
         is_completed: data.is_completed ?? false,
       });
-      reportFailure(written, `Couldn't save task "${data.name}"`);
+      reportFailure(written, `Couldn’t save task "${data.name}"`);
       return task;
     },
     [uid]
@@ -36,7 +36,7 @@ export function useTasks(projectId?: string) {
   const editTask = useCallback(
     (id: string, changes: Partial<Omit<Task, 'id' | 'user_id'>>) => {
       if (!uid) return;
-      reportFailure(updateTask(uid, id, changes), "Couldn't update task");
+      reportFailure(updateTask(uid, id, changes), 'Couldn’t update task');
     },
     [uid]
   );
@@ -44,7 +44,7 @@ export function useTasks(projectId?: string) {
   const removeTask = useCallback(
     (id: string) => {
       if (!uid) return;
-      reportFailure(deleteTask(uid, id), "Couldn't delete task");
+      reportFailure(deleteTask(uid, id), 'Couldn’t delete task');
     },
     [uid]
   );
@@ -52,7 +52,7 @@ export function useTasks(projectId?: string) {
   const setCompleted = useCallback(
     (id: string, isCompleted: boolean) => {
       if (!uid) return;
-      reportFailure(setTaskCompleted(uid, id, isCompleted), "Couldn't update task");
+      reportFailure(setTaskCompleted(uid, id, isCompleted), 'Couldn’t update task');
     },
     [uid]
   );

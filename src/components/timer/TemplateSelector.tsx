@@ -63,7 +63,7 @@ export function TemplateSelector({ className }: TemplateSelectorProps) {
       phases_per_session: template.phases_per_session,
       long_break_after_n: template.long_break_after_n,
     });
-    if (midSession) toast.info(`"${template.name}" will apply from your next session.`);
+    if (midSession) toast.info(`"${template.name}" will apply from your next round.`);
     close(true);
   };
 
@@ -84,7 +84,7 @@ export function TemplateSelector({ className }: TemplateSelectorProps) {
         <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="truncate">
           {activeTemplate ? activeTemplate.name : 'Custom timer'}
-          {pendingNext && <span className="font-normal opacity-80"> · next session</span>}
+          {pendingNext && <span className="font-normal opacity-80"> · next round</span>}
         </span>
         <ChevronDown
           className={cn('h-3.5 w-3.5 shrink-0 transition-transform', open && 'rotate-180')}

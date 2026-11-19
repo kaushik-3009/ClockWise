@@ -6,9 +6,12 @@ import { useAuth } from '@/lib/useAuth';
 import { CHECKOUT_URLS, FREE_LIMITS, PRICES, checkoutUrl } from '@/lib/plan';
 import { formatDate } from '@/lib/time';
 import { PageFrame } from '@/components/layout/PageFrame';
+import { PLAN_LABEL, planEndLabel } from '@/lib/planLabel';
 
 const ROWS: { feature: string; free: string | boolean; pro: string | boolean }[] = [
   { feature: 'Timer, projects and tasks', free: true, pro: true },
+  // Your own records are never locked: only the analysis of older periods is Pro.
+  { feature: 'Session history and project totals', free: 'All time', pro: 'All time' },
   { feature: 'Sync across devices, works offline', free: true, pro: true },
   { feature: 'Export your data (JSON, CSV)', free: true, pro: true },
   {
@@ -37,14 +40,6 @@ function Cell({ value }: { value: string | boolean }) {
   return <span>{value}</span>;
 }
 
-const SOURCE_LABEL: Record<string, string> = {
-  subscription: 'Pro subscription',
-  lifetime: 'Pro for life',
-  launch_grant: 'Pro, free as a thank-you for joining early',
-  paywall_off: 'Everything is unlocked',
-  free: 'Free plan',
-};
-
 export function UpgradePage() {
   usePageTitle('ClockWise Pro');
   const { user } = useAuth();
@@ -67,21 +62,8 @@ export function UpgradePage() {
       </div>
 
       <p className="mb-6 rounded-lg border border-border-base bg-bg-card px-4 py-3 text-sm text-text-base">
-        <span className="font-semibold">Your plan:</span> {SOURCE_LABEL[plan.source]}
-        {plan.expiresAt !== null && plan.source !== 'paywall_off' && plan.graceEndsAt === null && (
-          <>
-            {' '}
-            ·{' '}
-            {plan.source !== 'subscription'
-              ? 'until'
-              : plan.renews === true
-                ? 'renews'
-                : plan.renews === false
-                  ? 'ends'
-                  : 'renews or ends'}{' '}
-            {formatDate(plan.expiresAt)}
-          </>
-        )}
+        <span className="font-semibold">Your plan:</span> {PLAN_LABEL[plan.source]}
+        {planEndLabel(plan) && <> · {planEndLabel(plan)}</>}
         {plan.graceEndsAt !== null && (
           <>
             {' '}
@@ -108,7 +90,7 @@ export function UpgradePage() {
           <PriceCard
             title="Yearly"
             price={PRICES.yearly.label}
-            note={`That's ${PRICES.yearly.perMonth}. Cancel any time.`}
+            note={`That’s ${PRICES.yearly.perMonth}. Cancel any time.`}
             href={yearly}
             primary
           />

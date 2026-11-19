@@ -43,7 +43,7 @@ export function TemplatesPage() {
     });
     toast.success(
       midSession
-        ? `"${template.name}" will apply from your next session.`
+        ? `"${template.name}" will apply from your next round.`
         : `Using "${template.name}".`
     );
     navigate('/timer');
@@ -143,12 +143,12 @@ export function TemplatesPage() {
                 </dl>
                 <p className="-mt-2 mb-4 text-sm text-text-sub">
                   Long break after every {template.long_break_after_n} focus{' '}
-                  {template.long_break_after_n === 1 ? 'phase' : 'phases'}
+                  {template.long_break_after_n === 1 ? 'session' : 'sessions'}
                 </p>
 
                 <div className="mt-auto flex items-center justify-between gap-3">
                   <span className="text-xs text-text-sub">
-                    {formatDuration(sessionLengthSeconds(template))} per session
+                    {formatDuration(sessionLengthSeconds(template))} per round
                   </span>
                   {/* The active template shows a readable status, not a faded disabled button. */}
                   {active ? (
